@@ -9,8 +9,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Tournament Tracker",
-  description: "Theo dõi giải đấu trực tuyến - Vòng bảng và vòng loại trực tiếp",
+  title: "Giải Đấu - Quản lý giải đấu trực tuyến",
+  description: "Tạo và quản lý giải đấu trực tuyến - Vòng bảng, loại trực tiếp, league. Miễn phí, không giới hạn.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
