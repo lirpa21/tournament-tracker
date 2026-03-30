@@ -155,7 +155,7 @@ export default function LandingPage() {
             {sports.map((s, i) => (
               <div
                 key={i}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/50 border border-white/5 text-sm"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/50 border border-white/5 text-base"
               >
                 <span>{s.emoji}</span>
                 <span className="text-slate-400">{s.name}</span>
