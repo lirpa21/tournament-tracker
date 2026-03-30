@@ -1,0 +1,747 @@
+import { supabase } from './supabase';
+import { Tournament, Match, TournamentFull, GroupWithMatches, CategoryFull, SportType, TournamentFormat } from '@/types/tournament';
+import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandings } from './tournament-logic';
+
+// Types for category input
+export interface CategoryInput {
+  name: string;
+  format: TournamentFormat;
+  numGroups: number;
+  teamsPerGroup: number;
+  hasThirdPlace: boolean;
+  sportType: SportType;
+  bestOf: number;
+  teams: string[];
+}
+
+/**
+ * Create a new tournament with categories, groups and matches
+ */
+export async function createTournament(
+  name: string,
+  categoriesInput: CategoryInput[],
+  userId: string
+): Promise<string> {
+  // 1. Create tournament record
+  const { data: tournament, error: tErr } = await supabase
+    .from('tournaments')
+    .insert({
+      name,
+      num_groups: categoriesInput[0]?.numGroups ?? 4,
+      teams_per_group: categoriesInput[0]?.teamsPerGroup ?? 4,
+      has_third_place: categoriesInput[0]?.hasThirdPlace || false,
+      user_id: userId,
+    })
+    .select('id')
+    .single();
+
+  if (tErr || !tournament) throw new Error(tErr?.message || 'Failed to create tournament');
+  const tournamentId = tournament.id;
+
+  // 2. Create categories with empty groups
+  for (let ci = 0; ci < categoriesInput.length; ci++) {
+    const cat = categoriesInput[ci];
+
+    const { data: category, error: cErr } = await supabase
+      .from('categories')
+      .insert({
+        tournament_id: tournamentId,
+        name: cat.name,
+        format: cat.format,
+        num_groups: cat.numGroups,
+        teams_per_group: cat.teamsPerGroup,
+        has_third_place: cat.hasThirdPlace,
+        sport_type: cat.sportType,
+        best_of: cat.bestOf,
+        sort_order: ci,
+      })
+      .select('id')
+      .single();
+
+    if (cErr || !category) throw new Error(cErr?.message || 'Failed to create category');
+    const categoryId = category.id;
+
+    if (cat.format === 'league_only') {
+      const { error: gErr } = await supabase
+        .from('groups')
+        .insert({
+          tournament_id: tournamentId,
+          category_id: categoryId,
+          name: 'Bảng xếp hạng',
+          teams: [],
+          sort_order: 0,
+        });
+      if (gErr) throw new Error(gErr.message);
+    } else if (cat.format === 'knockout_only') {
+      // No groups needed at creation
+    } else {
+      const groupInserts = [];
+      for (let g = 0; g < cat.numGroups; g++) {
+        groupInserts.push({
+          tournament_id: tournamentId,
+          category_id: categoryId,
+          name: `Bảng ${String.fromCharCode(65 + g)}`,
+          teams: [],
+          sort_order: g,
+        });
+      }
+      const { error: gErr } = await supabase.from('groups').insert(groupInserts);
+      if (gErr) throw new Error(gErr.message);
+    }
+  }
+
+  return tournamentId;
+}
+
+/**
+ * Start a tournament category: populate teams and generate matches
+ */
+export async function startTournament(
+  categoryId: string,
+  tournamentId: string,
+  groupedTeams: { groupId: string; teams: string[] }[]
+): Promise<void> {
+  // Get category info
+  const { data: category } = await supabase
+    .from('categories')
+    .select('format, has_third_place')
+    .eq('id', categoryId)
+    .single();
+
+  if (!category) throw new Error('Category not found');
+
+  if (category.format === 'knockout_only') {
+    // Flatten all teams (groupedTeams will have 1 entry with groupId = '')
+    const allTeams = groupedTeams.flatMap(g => g.teams);
+    const { roundMatches } = generateDirectKnockoutMatches(allTeams);
+
+    const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => ({
+      tournament_id: tournamentId,
+      category_id: categoryId,
+      group_id: null,
+      type: 'knockout' as const,
+      round_index: m.roundIndex,
+      match_index: m.matchIndex,
+      round_name: m.roundName,
+      team1: m.team1,
+      team2: m.team2,
+      score1: null, score2: null, penalty1: null, penalty2: null,
+      sets: null, played: false, winner: null,
+    }));
+
+    if (category.has_third_place) {
+      knockoutInserts.push({
+        tournament_id: tournamentId,
+        category_id: categoryId,
+        group_id: null,
+        type: 'thirdplace',
+        round_index: null, match_index: 0,
+        round_name: 'Tranh Hạng 3',
+        team1: null, team2: null,
+        score1: null, score2: null, penalty1: null, penalty2: null,
+        sets: null, played: false, winner: null,
+      });
+    }
+
+    if (knockoutInserts.length > 0) {
+      const { error } = await supabase.from('matches').insert(knockoutInserts);
+      if (error) throw new Error(error.message);
+    }
+  } else {
+    // league_only or group_knockout: update groups with teams, generate round-robin
+    const matchInserts: Omit<Match, 'id'>[] = [];
+
+    for (const gt of groupedTeams) {
+      // Update group teams
+      const { error: uErr } = await supabase
+        .from('groups')
+        .update({ teams: gt.teams })
+        .eq('id', gt.groupId);
+      if (uErr) throw new Error(uErr.message);
+
+      // Generate round-robin matches
+      const roundRobinPairs = generateRoundRobin(gt.teams);
+      roundRobinPairs.forEach((pair, mIdx) => {
+        matchInserts.push({
+          tournament_id: tournamentId,
+          category_id: categoryId,
+          group_id: gt.groupId,
+          type: 'group',
+          round_index: null, match_index: mIdx,
+          round_name: null,
+          team1: pair.team1, team2: pair.team2,
+          score1: null, score2: null, penalty1: null, penalty2: null,
+          sets: null, played: false, winner: null,
+        });
+      });
+    }
+
+    if (matchInserts.length > 0) {
+      const { error } = await supabase.from('matches').insert(matchInserts);
+      if (error) throw new Error(error.message);
+    }
+  }
+}
+
+/**
+ * Reset a category's teams: delete all matches and clear group teams
+ */
+export async function resetCategoryTeams(
+  categoryId: string,
+  tournamentId: string
+): Promise<void> {
+  // Delete all matches for this category (keep teams in groups for pre-fill)
+  const { error: mErr } = await supabase
+    .from('matches')
+    .delete()
+    .eq('category_id', categoryId)
+    .eq('tournament_id', tournamentId);
+  if (mErr) throw new Error(mErr.message);
+}
+
+/**
+ * Rename teams in all matches and group data for a category.
+ * renames = array of { oldName, newName }
+ */
+export async function renameTeams(
+  categoryId: string,
+  tournamentId: string,
+  renames: { oldName: string; newName: string }[]
+): Promise<void> {
+  if (renames.length === 0) return;
+
+  // 1. Get all matches for this category
+  const { data: matches, error: mErr } = await supabase
+    .from('matches')
+    .select('id, team1, team2, winner')
+    .eq('category_id', categoryId)
+    .eq('tournament_id', tournamentId);
+  if (mErr) throw new Error(mErr.message);
+
+  // Build rename map
+  const renameMap = new Map<string, string>();
+  for (const r of renames) {
+    renameMap.set(r.oldName, r.newName);
+  }
+
+  // 2. Update matches
+  for (const match of (matches || [])) {
+    const updates: Record<string, string | null> = {};
+    if (match.team1 && renameMap.has(match.team1)) updates.team1 = renameMap.get(match.team1)!;
+    if (match.team2 && renameMap.has(match.team2)) updates.team2 = renameMap.get(match.team2)!;
+    if (match.winner && renameMap.has(match.winner)) updates.winner = renameMap.get(match.winner)!;
+    if (Object.keys(updates).length > 0) {
+      const { error } = await supabase.from('matches').update(updates).eq('id', match.id);
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  // 3. Update group teams arrays
+  const { data: groups, error: gErr } = await supabase
+    .from('groups')
+    .select('id, teams')
+    .eq('category_id', categoryId);
+  if (gErr) throw new Error(gErr.message);
+
+  for (const group of (groups || [])) {
+    if (!group.teams || !Array.isArray(group.teams)) continue;
+    const updatedTeams = group.teams.map((t: string) => renameMap.get(t) || t);
+    if (JSON.stringify(updatedTeams) !== JSON.stringify(group.teams)) {
+      const { error } = await supabase.from('groups').update({ teams: updatedTeams }).eq('id', group.id);
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  // 4. Update category champion if renamed
+  const { data: cat, error: cErr } = await supabase
+    .from('categories')
+    .select('champion')
+    .eq('id', categoryId)
+    .single();
+  if (!cErr && cat?.champion && renameMap.has(cat.champion)) {
+    await supabase.from('categories').update({ champion: renameMap.get(cat.champion) }).eq('id', categoryId);
+  }
+}
+
+/**
+ * Toggle third place match for a category
+ */
+export async function toggleThirdPlace(categoryId: string, value: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('categories')
+    .update({ has_third_place: value })
+    .eq('id', categoryId);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Get full tournament data with categories
+ */
+export async function getTournament(id: string): Promise<TournamentFull | null> {
+  const { data: tournament, error: tErr } = await supabase
+    .from('tournaments')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (tErr || !tournament) return null;
+
+  // Load categories
+  const { data: categories } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('tournament_id', id)
+    .order('sort_order');
+
+  // Load all groups
+  const { data: allGroups } = await supabase
+    .from('groups')
+    .select('*')
+    .eq('tournament_id', id)
+    .order('sort_order');
+
+  // Load all matches
+  const { data: allMatches } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('tournament_id', id);
+
+  const cats = categories || [];
+  const groups = allGroups || [];
+  const matches = allMatches || [];
+
+  // Build category data
+  const categoryFulls: CategoryFull[] = cats.map(cat => {
+    const catGroups = groups.filter(g => g.category_id === cat.id);
+    const catMatches = matches.filter(m => m.category_id === cat.id);
+
+    const groupsWithMatches: GroupWithMatches[] = catGroups.map(g => ({
+      ...g,
+      matches: catMatches.filter(m => m.group_id === g.id).sort((a, b) => a.match_index - b.match_index),
+    }));
+
+    const knockoutMatches = catMatches
+      .filter(m => m.type === 'knockout')
+      .sort((a, b) => (a.round_index || 0) - (b.round_index || 0) || a.match_index - b.match_index);
+
+    const thirdPlaceMatch = catMatches.find(m => m.type === 'thirdplace') || null;
+
+    return {
+      ...cat,
+      groups: groupsWithMatches,
+      knockoutMatches,
+      thirdPlaceMatch,
+    };
+  });
+
+  // Legacy aliases: use first category for backward compatibility
+  const firstCat = categoryFulls[0];
+
+  return {
+    ...tournament,
+    categories: categoryFulls,
+    groups: firstCat?.groups || [],
+    knockoutMatches: firstCat?.knockoutMatches || [],
+    thirdPlaceMatch: firstCat?.thirdPlaceMatch || null,
+  };
+}
+
+/**
+ * Save match result
+ */
+export async function saveMatchResult(
+  matchId: string,
+  score1: number,
+  score2: number,
+  penalty1: number | null,
+  penalty2: number | null,
+  winner: string | null,
+  sets: number[][] | null = null
+): Promise<void> {
+  const { error } = await supabase
+    .from('matches')
+    .update({
+      score1,
+      score2,
+      penalty1,
+      penalty2,
+      sets: sets || null,
+      played: true,
+      winner,
+    })
+    .eq('id', matchId);
+
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Check if all group matches are complete for a category and generate knockout if needed
+ */
+export async function checkAndGenerateKnockout(tournamentId: string, categoryId: string): Promise<boolean> {
+  // Load category
+  const { data: category } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('id', categoryId)
+    .single();
+
+  if (!category) return false;
+
+  // Load groups for this category
+  const { data: groups } = await supabase
+    .from('groups')
+    .select('*')
+    .eq('category_id', categoryId)
+    .order('sort_order');
+
+  // Load matches for this category
+  const { data: allMatches } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('category_id', categoryId);
+
+  const catGroups = groups || [];
+  const catMatches = allMatches || [];
+
+  // Check if knockout already exists
+  if (catMatches.some(m => m.type === 'knockout')) return false;
+
+  // Build groups with matches
+  const groupsWithMatches = catGroups.map(g => ({
+    ...g,
+    matches: catMatches.filter((m: Match) => m.group_id === g.id),
+  }));
+
+  // Check if all group matches are done
+  const allDone = groupsWithMatches.every(g => g.matches.every((m: Match) => m.played));
+  if (!allDone) return false;
+
+  // Get qualified teams (top 2 from each group)
+  const qualified: { team: string; groupIdx: number; rank: number }[] = [];
+  groupsWithMatches.forEach((group, gIdx) => {
+    const standings = calcStandings(group.teams, group.matches);
+    qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
+    qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
+  });
+
+  // Generate knockout matches
+  const { roundMatches } = generateKnockoutMatches(qualified, category.num_groups);
+
+  const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => ({
+    tournament_id: tournamentId,
+    category_id: categoryId,
+    group_id: null,
+    type: 'knockout' as const,
+    round_index: m.roundIndex,
+    match_index: m.matchIndex,
+    round_name: m.roundName,
+    team1: m.team1,
+    team2: m.team2,
+    score1: null,
+    score2: null,
+    penalty1: null,
+    penalty2: null,
+    sets: null,
+    played: false,
+    winner: null,
+  }));
+
+  // Add third-place match if enabled
+  if (category.has_third_place) {
+    knockoutInserts.push({
+      tournament_id: tournamentId,
+      category_id: categoryId,
+      group_id: null,
+      type: 'thirdplace',
+      round_index: null,
+      match_index: 0,
+      round_name: 'Tranh Hạng 3',
+      team1: null,
+      team2: null,
+      score1: null,
+      score2: null,
+      penalty1: null,
+      penalty2: null,
+      sets: null,
+      played: false,
+      winner: null,
+    });
+  }
+
+  const { error } = await supabase.from('matches').insert(knockoutInserts);
+  if (error) throw new Error(error.message);
+
+  return true;
+}
+
+/**
+ * Advance winner from knockout match to next round
+ */
+export async function advanceKnockoutWinner(
+  tournamentId: string,
+  categoryId: string,
+  roundIndex: number,
+  matchIndex: number,
+  winner: string,
+  loser: string
+): Promise<void> {
+  const { data: allKnockout } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('category_id', categoryId)
+    .eq('type', 'knockout')
+    .order('round_index')
+    .order('match_index');
+
+  if (!allKnockout) return;
+
+  const nextRoundIndex = roundIndex + 1;
+  const nextMatchIndex = Math.floor(matchIndex / 2);
+  const slot = matchIndex % 2 === 0 ? 'team1' : 'team2';
+
+  // Find next round match
+  const nextMatch = allKnockout.find(
+    m => m.round_index === nextRoundIndex && m.match_index === nextMatchIndex
+  );
+
+  if (nextMatch) {
+    await supabase
+      .from('matches')
+      .update({ [slot]: winner })
+      .eq('id', nextMatch.id);
+  }
+
+  // Check if this was a semifinal — update third-place match with loser
+  const currentRound = allKnockout.filter(m => m.round_index === roundIndex);
+  const nextRound = allKnockout.filter(m => m.round_index === nextRoundIndex);
+
+  if (nextRound.length === 1 && currentRound.length === 2) {
+    const { data: thirdPlace } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('category_id', categoryId)
+      .eq('type', 'thirdplace')
+      .single();
+
+    if (thirdPlace) {
+      const tpSlot = matchIndex === 0 ? 'team1' : 'team2';
+      await supabase
+        .from('matches')
+        .update({ [tpSlot]: loser })
+        .eq('id', thirdPlace.id);
+    }
+  }
+
+  // Check if final is done — set champion on category
+  if (!nextMatch) {
+    await supabase
+      .from('categories')
+      .update({ champion: winner })
+      .eq('id', categoryId);
+
+    // Also check if ALL categories have champions → set tournament champion
+    const { data: allCats } = await supabase
+      .from('categories')
+      .select('champion')
+      .eq('tournament_id', tournamentId);
+
+    if (allCats && allCats.every(c => c.champion)) {
+      // All categories done — set tournament as complete (first champion or multi)
+      const champions = allCats.map(c => c.champion).filter(Boolean);
+      await supabase
+        .from('tournaments')
+        .update({ champion: champions.length === 1 ? champions[0] : '✅ Hoàn thành' })
+        .eq('id', tournamentId);
+    }
+  }
+}
+
+/**
+ * Delete a tournament
+ */
+export async function deleteTournament(id: string): Promise<void> {
+  const { error } = await supabase.from('tournaments').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Get latest tournament
+ */
+export async function getLatestTournament(userId: string): Promise<Tournament | null> {
+  const { data } = await supabase
+    .from('tournaments')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  return data || null;
+}
+
+/**
+ * Get all tournaments for a user
+ */
+export async function getUserTournaments(userId: string): Promise<Tournament[]> {
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+/**
+ * Get tournaments where user is a collaborator
+ */
+export async function getCollaboratingTournaments(userId: string): Promise<Tournament[]> {
+  // First get tournament IDs where user is collaborator
+  const { data: collabs, error: cErr } = await supabase
+    .from('tournament_collaborators')
+    .select('tournament_id')
+    .eq('user_id', userId);
+  if (cErr || !collabs || collabs.length === 0) return [];
+
+  const tournamentIds = collabs.map(c => c.tournament_id);
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('*')
+    .in('id', tournamentIds)
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+/**
+ * Get tournament summary stats
+ */
+export async function getTournamentStats(tournamentId: string): Promise<{
+  totalGroupMatches: number;
+  playedGroupMatches: number;
+  hasKnockout: boolean;
+  totalKnockoutMatches: number;
+  playedKnockoutMatches: number;
+}> {
+  const { data: matches } = await supabase
+    .from('matches')
+    .select('type, played')
+    .eq('tournament_id', tournamentId);
+
+  const allMatches = matches || [];
+  const groupMatches = allMatches.filter(m => m.type === 'group');
+  const knockoutMatches = allMatches.filter(m => m.type === 'knockout' || m.type === 'thirdplace');
+
+  return {
+    totalGroupMatches: groupMatches.length,
+    playedGroupMatches: groupMatches.filter(m => m.played).length,
+    hasKnockout: knockoutMatches.length > 0,
+    totalKnockoutMatches: knockoutMatches.length,
+    playedKnockoutMatches: knockoutMatches.filter(m => m.played).length,
+  };
+}
+
+// ===================== COLLABORATORS =====================
+
+const MAX_COLLABORATORS = 5;
+
+export interface Collaborator {
+  id: string;
+  tournament_id: string;
+  user_id: string;
+  user_email: string;
+  role: string;
+  created_at: string;
+}
+
+/**
+ * Add a collaborator by email. Requires the user to already have an account.
+ */
+export async function addCollaborator(
+  tournamentId: string,
+  email: string
+): Promise<void> {
+  // 1. Check max limit
+  const { count, error: cErr } = await supabase
+    .from('tournament_collaborators')
+    .select('id', { count: 'exact', head: true })
+    .eq('tournament_id', tournamentId);
+  if (cErr) throw new Error(cErr.message);
+  if ((count || 0) >= MAX_COLLABORATORS) {
+    throw new Error(`Tối đa ${MAX_COLLABORATORS} cộng tác viên cho mỗi giải đấu`);
+  }
+
+  // 2. Look up user by email using admin-safe RPC
+  // Since we can't query auth.users from client, we'll use a custom RPC function
+  // Fallback: insert with email, user_id will be matched via RPC
+  const { data: userData, error: lookupErr } = await supabase
+    .rpc('find_user_by_email', { target_email: email });
+  
+  if (lookupErr || !userData || (Array.isArray(userData) && userData.length === 0)) {
+    throw new Error(`Không tìm thấy tài khoản với email "${email}". Người này cần đăng ký trước.`);
+  }
+
+  const userId = Array.isArray(userData) ? userData[0].id : userData.id;
+
+  // 3. Check not self
+  const { data: tournament } = await supabase
+    .from('tournaments')
+    .select('user_id')
+    .eq('id', tournamentId)
+    .single();
+  if (tournament?.user_id === userId) {
+    throw new Error('Không thể thêm chính chủ giải đấu làm cộng tác viên');
+  }
+
+  // 4. Insert
+  const { error } = await supabase
+    .from('tournament_collaborators')
+    .insert({
+      tournament_id: tournamentId,
+      user_id: userId,
+      user_email: email.toLowerCase(),
+    });
+  if (error) {
+    if (error.code === '23505') throw new Error('Email này đã là cộng tác viên');
+    throw new Error(error.message);
+  }
+}
+
+/**
+ * Remove a collaborator
+ */
+export async function removeCollaborator(collaboratorId: string): Promise<void> {
+  const { error } = await supabase
+    .from('tournament_collaborators')
+    .delete()
+    .eq('id', collaboratorId);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Get all collaborators for a tournament
+ */
+export async function getCollaborators(tournamentId: string): Promise<Collaborator[]> {
+  const { data, error } = await supabase
+    .from('tournament_collaborators')
+    .select('*')
+    .eq('tournament_id', tournamentId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+/**
+ * Check if current user is a collaborator for a tournament
+ */
+export async function checkIsCollaborator(tournamentId: string, userId: string): Promise<boolean> {
+  const { count, error } = await supabase
+    .from('tournament_collaborators')
+    .select('id', { count: 'exact', head: true })
+    .eq('tournament_id', tournamentId)
+    .eq('user_id', userId);
+  if (error) return false;
+  return (count || 0) > 0;
+}

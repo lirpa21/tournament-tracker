@@ -1,0 +1,345 @@
+import { Match, Standings, SportType } from '@/types/tournament';
+
+/**
+ * Safely parse sets data (could be array or JSON string)
+ */
+export function parseSets(sets: unknown): number[][] | null {
+  if (!sets) return null;
+  if (Array.isArray(sets)) return sets;
+  if (typeof sets === 'string') {
+    try {
+      const parsed = JSON.parse(sets);
+      if (Array.isArray(parsed)) return parsed;
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+/**
+ * Generate round-robin matches for a group of teams
+ */
+export function generateRoundRobin(teams: string[]): { team1: string; team2: string }[] {
+  const matches: { team1: string; team2: string }[] = [];
+  for (let i = 0; i < teams.length; i++) {
+    for (let j = i + 1; j < teams.length; j++) {
+      matches.push({ team1: teams[i], team2: teams[j] });
+    }
+  }
+  return matches;
+}
+
+/**
+ * Calculate standings based on sport type
+ */
+export function calcStandingsBySport(teams: string[], matches: Match[], sportType: SportType): Standings[] {
+  if (sportType === 'racket') {
+    return calcStandingsRacket(teams, matches);
+  }
+  return calcStandings(teams, matches);
+}
+
+/**
+ * Calculate group standings for FOOTBALL
+ */
+export function calcStandings(teams: string[], matches: Match[]): Standings[] {
+  const stats: Record<string, Standings> = {};
+  teams.forEach(team => {
+    stats[team] = { team, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, pts: 0, tiedRank: false };
+  });
+
+  matches.forEach(m => {
+    if (!m.played || m.score1 === null || m.score2 === null || !m.team1 || !m.team2) return;
+    const s1 = stats[m.team1];
+    const s2 = stats[m.team2];
+    if (!s1 || !s2) return;
+
+    s1.played++; s2.played++;
+    s1.gf += m.score1; s1.ga += m.score2;
+    s2.gf += m.score2; s2.ga += m.score1;
+
+    if (m.score1 > m.score2) {
+      s1.won++; s1.pts += 3;
+      s2.lost++;
+    } else if (m.score1 < m.score2) {
+      s2.won++; s2.pts += 3;
+      s1.lost++;
+    } else {
+      s1.drawn++; s2.drawn++;
+      s1.pts++; s2.pts++;
+    }
+  });
+
+  Object.values(stats).forEach(s => { s.gd = s.gf - s.ga; });
+
+  const sorted = Object.values(stats).sort((a, b) =>
+    b.pts - a.pts || b.gd - a.gd || b.gf - a.gf
+  );
+
+  return applyTiebreakers(sorted, matches, 'football');
+}
+
+/**
+ * Calculate group standings for RACKET sports (pickleball, badminton, table tennis)
+ * Points: Win = 2, Loss = 1, No draws
+ * Columns: TR, T, B, ST (sets thắng), SB (sets bại), HS (hiệu số séc), Đ
+ */
+export function calcStandingsRacket(teams: string[], matches: Match[]): Standings[] {
+  const stats: Record<string, Standings> = {};
+  teams.forEach(team => {
+    stats[team] = {
+      team, played: 0, won: 0, drawn: 0, lost: 0,
+      gf: 0, ga: 0, gd: 0, pts: 0,
+      setsWon: 0, setsLost: 0, pointsWon: 0, pointsLost: 0,
+      tiedRank: false,
+    };
+  });
+
+  matches.forEach(m => {
+    if (!m.played || !m.team1 || !m.team2) return;
+    const s1 = stats[m.team1];
+    const s2 = stats[m.team2];
+    if (!s1 || !s2) return;
+
+    s1.played++; s2.played++;
+
+    // Count sets and points from sets data
+    const setsData = parseSets(m.sets);
+    if (setsData) {
+      let sets1 = 0, sets2 = 0;
+      setsData.forEach((set: number[]) => {
+        if (set.length === 2) {
+          s1.pointsWon = (s1.pointsWon || 0) + set[0];
+          s1.pointsLost = (s1.pointsLost || 0) + set[1];
+          s2.pointsWon = (s2.pointsWon || 0) + set[1];
+          s2.pointsLost = (s2.pointsLost || 0) + set[0];
+          if (set[0] > set[1]) sets1++;
+          else if (set[1] > set[0]) sets2++;
+        }
+      });
+      s1.setsWon = (s1.setsWon || 0) + sets1;
+      s1.setsLost = (s1.setsLost || 0) + sets2;
+      s2.setsWon = (s2.setsWon || 0) + sets2;
+      s2.setsLost = (s2.setsLost || 0) + sets1;
+    }
+
+    // Determine winner (racket: always has a winner)
+    if (m.winner === m.team1) {
+      s1.won++; s1.pts += 2;
+      s2.lost++; s2.pts += 1;
+    } else if (m.winner === m.team2) {
+      s2.won++; s2.pts += 2;
+      s1.lost++; s1.pts += 1;
+    }
+  });
+
+  // Set diff = setsWon - setsLost (stored in gd for sorting compatibility)
+  Object.values(stats).forEach(s => {
+    s.gd = (s.setsWon || 0) - (s.setsLost || 0);
+    s.gf = s.setsWon || 0;
+    s.ga = s.setsLost || 0;
+  });
+
+  const sorted = Object.values(stats).sort((a, b) => {
+    const ptsDiffA = (a.pointsWon || 0) - (a.pointsLost || 0);
+    const ptsDiffB = (b.pointsWon || 0) - (b.pointsLost || 0);
+    return b.pts - a.pts || b.gd - a.gd || ptsDiffB - ptsDiffA || (b.pointsWon || 0) - (a.pointsWon || 0);
+  });
+
+  return applyTiebreakers(sorted, matches, 'racket');
+}
+
+/**
+ * Apply tiebreaker rules to sorted standings
+ */
+function applyTiebreakers(sorted: Standings[], matches: Match[], sport: SportType): Standings[] {
+  const result: Standings[] = [];
+  let i = 0;
+  while (i < sorted.length) {
+    let j = i;
+    while (j < sorted.length && sorted[j].pts === sorted[i].pts) j++;
+    const tiedGroup = sorted.slice(i, j);
+
+    if (tiedGroup.length === 2) {
+      const [teamA, teamB] = tiedGroup;
+      const h2h = getHeadToHead(teamA.team, teamB.team, matches);
+
+      if (h2h > 0) {
+        result.push(teamA, teamB);
+      } else if (h2h < 0) {
+        result.push(teamB, teamA);
+      } else {
+        // H2H draw/not played → check secondary criteria
+        if (teamA.gd !== teamB.gd) {
+          result.push(teamA.gd > teamB.gd ? teamA : teamB, teamA.gd > teamB.gd ? teamB : teamA);
+        } else {
+          // For racket: point diff (HSĐ) → points won (ĐT)
+          // For football: goals for (BT)
+          if (sport === 'racket') {
+            const aDiff = (teamA.pointsWon || 0) - (teamA.pointsLost || 0);
+            const bDiff = (teamB.pointsWon || 0) - (teamB.pointsLost || 0);
+            if (aDiff !== bDiff) {
+              result.push(aDiff > bDiff ? teamA : teamB, aDiff > bDiff ? teamB : teamA);
+            } else if ((teamA.pointsWon || 0) !== (teamB.pointsWon || 0)) {
+              result.push((teamA.pointsWon || 0) > (teamB.pointsWon || 0) ? teamA : teamB, (teamA.pointsWon || 0) > (teamB.pointsWon || 0) ? teamB : teamA);
+            } else {
+              teamA.tiedRank = true;
+              teamB.tiedRank = true;
+              result.push(teamA, teamB);
+            }
+          } else {
+            if (teamA.gf !== teamB.gf) {
+              result.push(teamA.gf > teamB.gf ? teamA : teamB, teamA.gf > teamB.gf ? teamB : teamA);
+            } else {
+              teamA.tiedRank = true;
+              teamB.tiedRank = true;
+              result.push(teamA, teamB);
+            }
+          }
+        }
+      }
+    } else if (tiedGroup.length >= 3) {
+      for (let k = 0; k < tiedGroup.length - 1; k++) {
+        const sameGd = tiedGroup[k].gd === tiedGroup[k + 1].gd;
+        let sameSecondary: boolean;
+        if (sport === 'racket') {
+          const diffK = (tiedGroup[k].pointsWon || 0) - (tiedGroup[k].pointsLost || 0);
+          const diffK1 = (tiedGroup[k + 1].pointsWon || 0) - (tiedGroup[k + 1].pointsLost || 0);
+          sameSecondary = diffK === diffK1 && (tiedGroup[k].pointsWon || 0) === (tiedGroup[k + 1].pointsWon || 0);
+        } else {
+          sameSecondary = tiedGroup[k].gf === tiedGroup[k + 1].gf;
+        }
+        if (sameGd && sameSecondary) {
+          tiedGroup[k].tiedRank = true;
+          tiedGroup[k + 1].tiedRank = true;
+        }
+      }
+      result.push(...tiedGroup);
+    } else {
+      result.push(...tiedGroup);
+    }
+    i = j;
+  }
+  return result;
+}
+
+/**
+ * Get head-to-head result between two teams
+ * Returns positive if teamA won, negative if teamB won, 0 if draw or no match
+ */
+function getHeadToHead(teamA: string, teamB: string, matches: Match[]): number {
+  for (const m of matches) {
+    if (!m.played || m.score1 === null || m.score2 === null) continue;
+    if (m.team1 === teamA && m.team2 === teamB) {
+      if (m.winner) return m.winner === teamA ? 1 : -1;
+      return m.score1 - m.score2;
+    }
+    if (m.team1 === teamB && m.team2 === teamA) {
+      if (m.winner) return m.winner === teamA ? 1 : -1;
+      return m.score2 - m.score1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Get round name from match count
+ */
+export function getRoundName(matchCount: number): string {
+  switch (matchCount) {
+    case 1: return 'Chung Kết';
+    case 2: return 'Bán Kết';
+    case 4: return 'Tứ Kết';
+    case 8: return 'Vòng 16';
+    default: return `Vòng ${matchCount * 2}`;
+  }
+}
+
+/**
+ * Generate knockout bracket structure
+ */
+export function generateKnockoutMatches(
+  qualifiedTeams: { team: string; groupIdx: number; rank: number }[],
+  numGroups: number
+): {
+  roundMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[];
+} {
+  const firstPlaces = qualifiedTeams.filter(q => q.rank === 1);
+  const secondPlaces = qualifiedTeams.filter(q => q.rank === 2);
+
+  const allMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[] = [];
+
+  // First round: cross-match
+  const firstRound: { team1: string; team2: string; matchIndex: number }[] = [];
+  for (let i = 0; i < firstPlaces.length; i++) {
+    const opponent = secondPlaces[(numGroups - 1 - i) % secondPlaces.length];
+    firstRound.push({
+      team1: firstPlaces[i].team,
+      team2: opponent.team,
+      matchIndex: i,
+    });
+  }
+
+  const firstName = getRoundName(firstRound.length);
+  firstRound.forEach(m => {
+    allMatches.push({ roundIndex: 0, roundName: firstName, ...m });
+  });
+
+  // Subsequent rounds
+  let matchCount = firstRound.length;
+  let roundIndex = 1;
+  while (matchCount > 1) {
+    matchCount = Math.floor(matchCount / 2);
+    const roundName = getRoundName(matchCount);
+    for (let i = 0; i < matchCount; i++) {
+      allMatches.push({ roundIndex, roundName, team1: null, team2: null, matchIndex: i });
+    }
+    roundIndex++;
+  }
+
+  return { roundMatches: allMatches };
+}
+
+/**
+ * Generate knockout bracket directly from a list of teams (no group stage)
+ * Seeded bracket: team 1 vs team N, team 2 vs team N-1, etc.
+ */
+export function generateDirectKnockoutMatches(
+  teams: string[]
+): {
+  roundMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[];
+} {
+  // Pad teams to nearest power of 2
+  const totalSlots = Math.pow(2, Math.ceil(Math.log2(teams.length)));
+  const paddedTeams: (string | null)[] = [...teams];
+  while (paddedTeams.length < totalSlots) paddedTeams.push(null); // byes
+
+  const allMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[] = [];
+
+  // First round: seeded matchups (1 vs N, 2 vs N-1, etc.)
+  const firstRoundCount = totalSlots / 2;
+  const firstName = getRoundName(firstRoundCount);
+
+  for (let i = 0; i < firstRoundCount; i++) {
+    allMatches.push({
+      roundIndex: 0,
+      roundName: firstName,
+      team1: paddedTeams[i],
+      team2: paddedTeams[totalSlots - 1 - i],
+      matchIndex: i,
+    });
+  }
+
+  // Subsequent rounds
+  let matchCount = firstRoundCount;
+  let roundIndex = 1;
+  while (matchCount > 1) {
+    matchCount = Math.floor(matchCount / 2);
+    const roundName = getRoundName(matchCount);
+    for (let i = 0; i < matchCount; i++) {
+      allMatches.push({ roundIndex, roundName, team1: null, team2: null, matchIndex: i });
+    }
+    roundIndex++;
+  }
+
+  return { roundMatches: allMatches };
+}

@@ -1,0 +1,115 @@
+'use client';
+
+import { GroupWithMatches, Match, SportType } from '@/types/tournament';
+import { parseSets } from '@/lib/tournament-logic';
+import StandingsTable from './StandingsTable';
+
+interface GroupCardProps {
+  group: GroupWithMatches;
+  sportType?: SportType;
+  bestOf?: number;
+  onMatchClick: (match: Match) => void;
+}
+
+export default function GroupCard({ group, sportType = 'football', bestOf = 3, onMatchClick }: GroupCardProps) {
+  const totalMatches = group.matches.length;
+  const playedMatches = group.matches.filter(m => m.played).length;
+  const isComplete = playedMatches === totalMatches;
+  const isRacket = sportType === 'racket';
+
+  const getMatchScore = (match: Match): string => {
+    if (!match.played) return 'vs';
+    if (isRacket) {
+      const setsData = parseSets(match.sets);
+      if (setsData) {
+        let s1 = 0, s2 = 0;
+        setsData.forEach((set: number[]) => {
+          if (set[0] > set[1]) s1++;
+          else if (set[1] > set[0]) s2++;
+        });
+        return `${s1} - ${s2}`;
+      }
+    }
+    return `${match.score1} - ${match.score2}`;
+  };
+
+  const getMatchSets = (match: Match): number[][] | null => {
+    if (!match.played || !isRacket) return null;
+    const setsData = parseSets(match.sets);
+    if (!setsData || setsData.length === 0) return null;
+    return setsData.filter((s: number[]) => s[0] > 0 || s[1] > 0);
+  };
+
+  return (
+    <div className="bg-slate-800/40 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm hover:border-white/10 transition-colors">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center text-xs font-bold text-violet-300">
+            {group.name.replace('Bảng ', '')}
+          </span>
+          <h3 className="text-white font-semibold">{group.name}</h3>
+        </div>
+        <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
+          isComplete
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : 'bg-amber-500/15 text-amber-400'
+        }`}>
+          {isComplete ? '✓ Hoàn thành' : `${playedMatches}/${totalMatches} trận`}
+        </span>
+      </div>
+
+      {/* Standings Table */}
+      <StandingsTable teams={group.teams} matches={group.matches} sportType={sportType} bestOf={bestOf} />
+
+      {/* Match List */}
+      <div className="px-5 py-4 border-t border-white/5">
+        <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Lịch thi đấu</h4>
+        <div className="space-y-2">
+          {group.matches.map((match) => {
+            const isWinner1 = match.played && match.winner === match.team1;
+            const isWinner2 = match.played && match.winner === match.team2;
+            const isDraw = match.played && !isWinner1 && !isWinner2;
+            const matchSets = getMatchSets(match);
+
+            return (
+              <div
+                key={match.id}
+                className="flex flex-col rounded-xl bg-slate-900/30 border border-white/[0.03] hover:bg-slate-900/50 hover:border-white/10 cursor-pointer transition-all group"
+                onClick={() => onMatchClick(match)}
+              >
+                <div className="flex items-center gap-3 p-3">
+                  <span className={`flex-1 text-sm text-right truncate ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                    {match.team1}
+                  </span>
+                  <span className={`px-4 py-1.5 rounded-lg text-sm font-bold min-w-[60px] text-center transition-all ${
+                    match.played
+                      ? 'bg-violet-500/10 text-violet-300 border border-violet-500/20'
+                      : 'bg-white/5 text-slate-500'
+                  }`}>
+                    {getMatchScore(match)}
+                  </span>
+                  <span className={`flex-1 text-sm truncate ${isWinner2 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                    {match.team2}
+                  </span>
+                </div>
+                {matchSets && matchSets.length > 0 && (
+                  <div className="px-3 pb-2 flex items-center justify-center gap-2">
+                    {matchSets.map((s: number[], i: number) => (
+                      <span key={i} className="text-xs">
+                        <span className={s[0] > s[1] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[0]}</span>
+                        <span className="text-slate-600">-</span>
+                        <span className={s[1] > s[0] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[1]}</span>
+                        {i < matchSets.length - 1 && <span className="text-slate-700 ml-1">,</span>}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

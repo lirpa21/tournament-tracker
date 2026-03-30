@@ -1,0 +1,93 @@
+export type SportType = 'football' | 'racket';
+export type TournamentFormat = 'group_knockout' | 'knockout_only' | 'league_only';
+
+export interface Tournament {
+  id: string;
+  name: string;
+  num_groups: number;
+  teams_per_group: number;
+  has_third_place: boolean;
+  champion: string | null;
+  user_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Category {
+  id: string;
+  tournament_id: string;
+  name: string;
+  format: TournamentFormat;
+  num_groups: number;
+  teams_per_group: number;
+  has_third_place: boolean;
+  sport_type: SportType;
+  best_of: number; // 1, 3, or 5
+  champion: string | null;
+  sort_order: number;
+}
+
+export interface Group {
+  id: string;
+  tournament_id: string;
+  category_id: string | null;
+  name: string;
+  teams: string[];
+  sort_order: number;
+}
+
+export interface Match {
+  id: string;
+  tournament_id: string;
+  category_id: string | null;
+  group_id: string | null;
+  type: 'group' | 'knockout' | 'thirdplace';
+  round_index: number | null;
+  match_index: number;
+  round_name: string | null;
+  team1: string | null;
+  team2: string | null;
+  score1: number | null;
+  score2: number | null;
+  penalty1: number | null;
+  penalty2: number | null;
+  sets: number[][] | null; // Racket: [[11,9],[8,11],[11,7]]
+  played: boolean;
+  winner: string | null;
+}
+
+export interface Standings {
+  team: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  gf: number;  // Football: goals for / Racket: unused
+  ga: number;  // Football: goals against / Racket: unused
+  gd: number;  // Football: goal diff / Racket: set diff
+  pts: number;
+  // Racket-specific
+  setsWon?: number;
+  setsLost?: number;
+  pointsWon?: number;
+  pointsLost?: number;
+  tiedRank?: boolean;
+}
+
+export interface GroupWithMatches extends Group {
+  matches: Match[];
+}
+
+export interface CategoryFull extends Category {
+  groups: GroupWithMatches[];
+  knockoutMatches: Match[];
+  thirdPlaceMatch: Match | null;
+}
+
+export interface TournamentFull extends Tournament {
+  categories: CategoryFull[];
+  // Legacy aliases — for single-category convenience
+  groups: GroupWithMatches[];
+  knockoutMatches: Match[];
+  thirdPlaceMatch: Match | null;
+}
