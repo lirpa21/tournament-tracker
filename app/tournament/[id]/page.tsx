@@ -15,6 +15,7 @@ import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
 import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
+import { checkIsAdmin } from '@/lib/admin';
 
 export default function TournamentPage() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function TournamentPage() {
   // Permissions
   const isOwner = !!(user && tournament && tournament.user_id === user.id);
   const [isCollaborator, setIsCollaborator] = useState(false);
+  const [isAdminUser, setIsAdminUser] = useState(false);
   const canEdit = isOwner || isCollaborator;
 
   const loadTournament = useCallback(async () => {
@@ -64,6 +66,13 @@ export default function TournamentPage() {
       checkIsCollaborator(tournamentId, user.id).then(setIsCollaborator);
     }
   }, [user, tournamentId, isOwner]);
+
+  // Check admin status
+  useEffect(() => {
+    if (user) {
+      checkIsAdmin(user.id).then(setIsAdminUser);
+    }
+  }, [user]);
 
   // Current active category
   const activeCategory: CategoryFull | null = tournament?.categories?.[activeCategoryIdx] || null;
@@ -198,6 +207,7 @@ export default function TournamentPage() {
         showReset={isOwner}
         userEmail={user?.email}
         onSignOut={user ? handleSignOut : undefined}
+        isAdmin={isAdminUser}
       />
 
 

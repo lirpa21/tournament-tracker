@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Trophy, Plus, Calendar, Users, Swords, Crown, Trash2, Loader2 } from 'lucide-react';
 import Header from '@/components/Header';
 import { getUserTournaments, getCollaboratingTournaments, getTournamentStats, deleteTournament } from '@/lib/db';
+import { checkIsAdmin } from '@/lib/admin';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { Tournament } from '@/types/tournament';
@@ -28,6 +29,7 @@ export default function Home() {
   const [collabTournaments, setCollabTournaments] = useState<TournamentWithStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const loadWithStats = async (list: Tournament[]): Promise<TournamentWithStats[]> => {
     return Promise.all(
@@ -69,6 +71,7 @@ export default function Home() {
       return;
     }
     loadTournaments();
+    checkIsAdmin(user.id).then(setIsAdmin);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
@@ -137,6 +140,7 @@ export default function Home() {
         showReset={false}
         userEmail={user?.email}
         onSignOut={handleSignOut}
+        isAdmin={isAdmin}
       />
 
       <main className="max-w-[1200px] mx-auto px-6 py-8">

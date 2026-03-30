@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Trophy, Plus, Home, LogOut } from 'lucide-react';
+import { Trophy, Plus, Home, LogOut, ShieldCheck } from 'lucide-react';
 
 interface HeaderProps {
   tournamentName?: string;
@@ -9,9 +9,10 @@ interface HeaderProps {
   showReset: boolean;
   userEmail?: string;
   onSignOut?: () => void;
+  isAdmin?: boolean;
 }
 
-export default function Header({ tournamentName, onReset, showReset, userEmail, onSignOut }: HeaderProps) {
+export default function Header({ tournamentName, onReset, showReset, userEmail, onSignOut, isAdmin }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 backdrop-blur-xl bg-slate-900/80 border-b border-white/5">
       <div className="max-w-[1600px] mx-auto px-6 h-16 flex items-center justify-between">
@@ -49,6 +50,16 @@ export default function Header({ tournamentName, onReset, showReset, userEmail, 
               <Plus className="w-4 h-4" />
               Tạo Giải Mới
             </button>
+          )}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-all text-sm font-medium"
+              title="Admin Dashboard"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
           )}
           {onSignOut && (
             <button
