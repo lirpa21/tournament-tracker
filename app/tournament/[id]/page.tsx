@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { LayoutGrid, Trophy, Users } from 'lucide-react';
+import { LayoutGrid, Trophy, Users, Share2, Check, Link } from 'lucide-react';
 import Header from '@/components/Header';
 import GroupCard from '@/components/GroupCard';
 import KnockoutBracket from '@/components/KnockoutBracket';
@@ -32,6 +32,7 @@ export default function TournamentPage() {
   const [matchModalOpen, setMatchModalOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [championOpen, setChampionOpen] = useState(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
 
   // Permissions
   const isOwner = !!(user && tournament && tournament.user_id === user.id);
@@ -154,6 +155,25 @@ export default function TournamentPage() {
     return { played, total, percent };
   };
 
+  const handleShare = async () => {
+    const url = `${window.location.origin}/tournament/${tournamentId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus('copied');
+      setTimeout(() => setShareStatus('idle'), 2000);
+    } catch {
+      // Fallback for older browsers
+      const input = document.createElement('input');
+      input.value = url;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setShareStatus('copied');
+      setTimeout(() => setShareStatus('idle'), 2000);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -180,25 +200,38 @@ export default function TournamentPage() {
         onSignOut={user ? handleSignOut : undefined}
       />
 
-      {/* Viewer / Collaborator badge */}
-      {!isOwner && (
-        <div className={`border-b text-center py-2 ${
-          isCollaborator
-            ? 'bg-emerald-500/10 border-emerald-500/20'
-            : 'bg-amber-500/10 border-amber-500/20'
-        }`}>
-          <span className={`text-sm ${
-            isCollaborator ? 'text-emerald-400' : 'text-amber-400'
-          }`}>
-            {isCollaborator
-              ? '🤝 Cộng tác viên — Bạn có thể cập nhật kết quả trận đấu'
-              : '👁️ Chế độ xem — Chỉ chủ giải đấu mới có thể cập nhật kết quả'
-            }
-          </span>
-        </div>
-      )}
+
+
 
       <main className="max-w-[1600px] mx-auto px-6 py-6">
+        {/* Share + Info Bar */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            {!isOwner && (
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+                isCollaborator
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+              }`}>
+                {isCollaborator ? '🤝 Cộng tác viên' : '👁️ Chế độ xem'}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={handleShare}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              shareStatus === 'copied'
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                : 'bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            {shareStatus === 'copied' ? (
+              <><Check className="w-4 h-4" /> Đã copy link!</>
+            ) : (
+              <><Share2 className="w-4 h-4" /> Chia sẻ</>
+            )}
+          </button>
+        </div>
         {/* Category Selector — only show if multiple categories */}
         {hasMultipleCategories && (
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
