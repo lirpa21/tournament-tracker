@@ -151,7 +151,7 @@ export default function LandingPage() {
           </div>
 
           {/* Supported sports */}
-          <div className="flex items-center justify-center gap-3 mt-12 animate-fadeIn" style={{ animationDelay: '400ms' }}>
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-12 px-4 animate-fadeIn" style={{ animationDelay: '400ms' }}>
             {sports.map((s, i) => (
               <div
                 key={i}
