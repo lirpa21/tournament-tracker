@@ -63,7 +63,7 @@ export default function CreatePage() {
     <>
       <Header
         tournamentName={undefined}
-        onReset={() => router.push('/')}
+        onReset={() => router.push('/dashboard')}
         showReset={true}
         userEmail={user?.email}
         onSignOut={handleSignOut}

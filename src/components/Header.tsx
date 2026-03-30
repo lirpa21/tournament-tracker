@@ -34,7 +34,7 @@ export default function Header({ tournamentName, onReset, showReset, userEmail, 
           )}
           {tournamentName && (
             <Link
-              href="/"
+              href="/dashboard"
               className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 text-slate-300 hover:bg-white/5 hover:text-white transition-all text-sm font-medium"
             >
               <Home className="w-4 h-4" />

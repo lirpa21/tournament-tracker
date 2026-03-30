@@ -42,7 +42,7 @@ export default function TournamentPage() {
     try {
       const data = await getTournament(tournamentId);
       if (!data) {
-        router.push('/');
+        router.push('/dashboard');
         return;
       }
       setTournament(data);
@@ -135,7 +135,7 @@ export default function TournamentPage() {
     setConfirmOpen(false);
     try {
       await deleteTournament(tournamentId);
-      router.push('/');
+      router.push('/dashboard');
     } catch (e) {
       console.error('Error deleting tournament:', e);
     }

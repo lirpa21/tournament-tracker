@@ -1,356 +1,293 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Trophy, Plus, Calendar, Users, Swords, Crown, Trash2, Loader2 } from 'lucide-react';
-import Header from '@/components/Header';
-import { getUserTournaments, getCollaboratingTournaments, getTournamentStats, deleteTournament } from '@/lib/db';
+import {
+  Trophy, Users, Zap, Shield, BarChart3, Share2,
+  ArrowRight, Check, Sparkles, Globe
+} from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { signOut } from '@/lib/auth';
-import { Tournament } from '@/types/tournament';
-import ConfirmModal from '@/components/ConfirmModal';
 
-interface TournamentWithStats extends Tournament {
-  stats?: {
-    totalGroupMatches: number;
-    playedGroupMatches: number;
-    hasKnockout: boolean;
-    totalKnockoutMatches: number;
-    playedKnockoutMatches: number;
-  };
-}
-
-export default function Home() {
+export default function LandingPage() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [tournaments, setTournaments] = useState<TournamentWithStats[]>([]);
-  const [collabTournaments, setCollabTournaments] = useState<TournamentWithStats[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const { user, loading } = useAuth();
 
-  const loadWithStats = async (list: Tournament[]): Promise<TournamentWithStats[]> => {
-    return Promise.all(
-      list.map(async (t) => {
-        try {
-          const stats = await getTournamentStats(t.id);
-          return { ...t, stats };
-        } catch {
-          return { ...t };
-        }
-      })
-    );
-  };
-
-  const loadTournaments = async () => {
-    if (!user) return;
-    try {
-      const [owned, collab] = await Promise.all([
-        getUserTournaments(user.id),
-        getCollaboratingTournaments(user.id),
-      ]);
-      const [ownedWithStats, collabWithStats] = await Promise.all([
-        loadWithStats(owned),
-        loadWithStats(collab),
-      ]);
-      setTournaments(ownedWithStats);
-      setCollabTournaments(collabWithStats);
-    } catch (e) {
-      console.error('Error loading tournaments:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // If already logged in, redirect to dashboard
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      router.push('/auth/login');
-      return;
+    if (!loading && user) {
+      router.push('/dashboard');
     }
-    loadTournaments();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading]);
+  }, [user, loading, router]);
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.push('/auth/login');
-  };
-
-  const handleDelete = async () => {
-    if (!deleteId) return;
-    try {
-      await deleteTournament(deleteId);
-      setDeleteId(null);
-      await loadTournaments();
-    } catch (e) {
-      console.error('Error deleting tournament:', e);
-    }
-  };
-
-  const getStatus = (t: TournamentWithStats) => {
-    if (t.champion) return { label: 'Hoàn thành', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', icon: '🏆' };
-    const isKnockoutOnly = t.num_groups === 0;
-    const isLeague = t.num_groups === 1;
-    if (isKnockoutOnly) {
-      if (t.stats && t.stats.playedKnockoutMatches > 0) return { label: 'Đang thi đấu', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', icon: '⚡' };
-      return { label: 'Loại trực tiếp', color: 'text-violet-400 bg-violet-500/10 border-violet-500/20', icon: '⚡' };
-    }
-    if (isLeague) {
-      if (t.stats && t.stats.playedGroupMatches > 0) return { label: 'Đang thi đấu', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', icon: '🏅' };
-      return { label: 'League', color: 'text-violet-400 bg-violet-500/10 border-violet-500/20', icon: '🏅' };
-    }
-    if (t.stats?.hasKnockout) return { label: 'Đang ở vòng knockout', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20', icon: '⚔️' };
-    if (t.stats && t.stats.playedGroupMatches > 0) return { label: 'Vòng bảng', color: 'text-violet-400 bg-violet-500/10 border-violet-500/20', icon: '📊' };
-    return { label: 'Chưa bắt đầu', color: 'text-slate-400 bg-slate-500/10 border-slate-500/20', icon: '📋' };
-  };
-
-  const getProgress = (t: TournamentWithStats) => {
-    if (!t.stats) return 0;
-    const total = t.stats.totalGroupMatches + t.stats.totalKnockoutMatches;
-    const played = t.stats.playedGroupMatches + t.stats.playedKnockoutMatches;
-    if (total === 0) return 0;
-    return Math.round((played / total) * 100);
-  };
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  };
-
-  if (authLoading || loading) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-slate-400 text-sm">Đang tải...</p>
-        </div>
+        <div className="w-12 h-12 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
+  if (user) return null; // Redirecting...
+
+  const features = [
+    {
+      icon: <Trophy className="w-6 h-6" />,
+      title: 'Đa dạng thể thức',
+      desc: 'Vòng bảng + Loại trực tiếp, Loại trực tiếp, hoặc League. Tuỳ chỉnh linh hoạt theo nhu cầu.',
+      color: 'from-amber-500 to-orange-500',
+      bg: 'bg-amber-500/10',
+    },
+    {
+      icon: <BarChart3 className="w-6 h-6" />,
+      title: 'Bảng xếp hạng tự động',
+      desc: 'Tính điểm, hiệu số, xếp hạng tự động theo thời gian thực sau mỗi trận đấu.',
+      color: 'from-violet-500 to-purple-500',
+      bg: 'bg-violet-500/10',
+    },
+    {
+      icon: <Zap className="w-6 h-6" />,
+      title: 'Sơ đồ knockout trực quan',
+      desc: 'Hiển thị nhánh đấu đẹp mắt, tự động cập nhật kết quả qua từng vòng.',
+      color: 'from-cyan-500 to-blue-500',
+      bg: 'bg-cyan-500/10',
+    },
+    {
+      icon: <Users className="w-6 h-6" />,
+      title: 'Phân quyền cộng tác',
+      desc: 'Mời tối đa 5 cộng tác viên cùng cập nhật kết quả cho mỗi giải đấu.',
+      color: 'from-emerald-500 to-teal-500',
+      bg: 'bg-emerald-500/10',
+    },
+    {
+      icon: <Share2 className="w-6 h-6" />,
+      title: 'Chia sẻ link xem',
+      desc: 'Bất kỳ ai có link đều có thể theo dõi kết quả trực tiếp, không cần đăng nhập.',
+      color: 'from-pink-500 to-rose-500',
+      bg: 'bg-pink-500/10',
+    },
+    {
+      icon: <Shield className="w-6 h-6" />,
+      title: 'Bảo mật & an toàn',
+      desc: 'Đăng nhập OTP, Google OAuth. Chỉ chủ giải đấu mới có quyền quản lý.',
+      color: 'from-indigo-500 to-violet-500',
+      bg: 'bg-indigo-500/10',
+    },
+  ];
+
+  const sports = [
+    { emoji: '⚽', name: 'Bóng đá' },
+    { emoji: '🏸', name: 'Cầu lông' },
+    { emoji: '🏓', name: 'Bóng bàn' },
+    { emoji: '🎾', name: 'Tennis' },
+    { emoji: '🏐', name: 'Bóng chuyền' },
+    { emoji: '🏀', name: 'Bóng rổ' },
+  ];
+
   return (
-    <>
-      <Header
-        tournamentName={undefined}
-        onReset={() => {}}
-        showReset={false}
-        userEmail={user?.email}
-        onSignOut={handleSignOut}
-      />
-
-      <main className="max-w-[1200px] mx-auto px-6 py-8">
-        {/* Title + Create Button */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-2xl font-bold text-white">Giải đấu của tôi</h2>
-            <p className="text-sm text-slate-400 mt-1">
-              {tournaments.length > 0
-                ? `${tournaments.length} giải đấu`
-                : 'Chưa có giải đấu nào'}
-            </p>
-          </div>
-          <Link
-            href="/create"
-            className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-semibold hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-violet-500/20 hover:shadow-violet-500/40"
-          >
-            <Plus className="w-5 h-5" />
-            Tạo giải đấu
-          </Link>
-        </div>
-
-        {/* Empty State */}
-        {tournaments.length === 0 && collabTournaments.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-24 h-24 bg-gradient-to-br from-amber-400/20 to-orange-500/20 rounded-3xl flex items-center justify-center mb-6">
-              <Trophy className="w-12 h-12 text-amber-400" />
+    <div className="min-h-screen bg-[#0a0a1a] overflow-hidden">
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-[#0a0a1a]/80 border-b border-white/5">
+        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl flex items-center justify-center">
+              <Trophy className="w-5 h-5 text-white" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-2">Chưa có giải đấu nào</h3>
-            <p className="text-slate-400 mb-6 text-center max-w-sm">
-              Tạo giải đấu đầu tiên của bạn để bắt đầu theo dõi kết quả
-            </p>
+            <span className="text-lg font-bold text-white">Giải Đấu</span>
+          </div>
+          <div className="flex items-center gap-3">
             <Link
-              href="/create"
-              className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-semibold hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-violet-500/20"
+              href="/auth/login"
+              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
             >
-              <Plus className="w-5 h-5" />
-              Tạo giải đấu mới
+              Đăng nhập
+            </Link>
+            <Link
+              href="/auth/register"
+              className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-violet-500/20"
+            >
+              Bắt đầu miễn phí
             </Link>
           </div>
-        )}
+        </div>
+      </nav>
 
-        {/* Tournament Grid */}
-        {tournaments.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {tournaments.map((t, i) => {
-              const status = getStatus(t);
-              const progress = getProgress(t);
+      {/* Hero Section */}
+      <section className="relative pt-32 pb-20 px-6">
+        {/* Background effects */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 left-1/4 w-[500px] h-[500px] bg-violet-500/8 rounded-full blur-[120px]" />
+          <div className="absolute top-40 right-1/4 w-[400px] h-[400px] bg-fuchsia-500/8 rounded-full blur-[120px]" />
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-amber-500/5 rounded-full blur-[100px]" />
+        </div>
 
-              return (
-                <div
-                  key={t.id}
-                  className="group relative bg-slate-800/50 border border-white/5 rounded-2xl overflow-hidden hover:border-violet-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-violet-500/5 animate-fadeIn"
-                  style={{ animationDelay: `${i * 60}ms`, animationFillMode: 'both' }}
-                >
-                  {/* Card Link */}
-                  <Link href={`/tournament/${t.id}`} className="block p-6">
-                    {/* Status Badge */}
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${status.color}`}>
-                        <span>{status.icon}</span>
-                        {status.label}
-                      </span>
-                      {t.champion && (
-                        <div className="flex items-center gap-1 text-amber-400">
-                          <Crown className="w-4 h-4" />
-                          <span className="text-xs font-medium truncate max-w-[100px]">{t.champion}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Tournament Name */}
-                    <h3 className="text-lg font-bold text-white mb-3 group-hover:text-violet-300 transition-colors line-clamp-2">
-                      {t.name}
-                    </h3>
-
-                    {/* Info Row */}
-                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {formatDate(t.created_at)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" />
-                        {t.num_groups === 0
-                          ? 'Loại trực tiếp'
-                          : t.num_groups === 1
-                          ? `League • ${t.teams_per_group} đội`
-                          : `${t.num_groups} bảng × ${t.teams_per_group} đội`}
-                      </span>
-                      {t.has_third_place && (
-                        <span className="flex items-center gap-1">
-                          <Swords className="w-3.5 h-3.5" />
-                          Hạng 3
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500">Tiến độ</span>
-                        <span className="text-slate-400 font-medium">{progress}%</span>
-                      </div>
-                      <div className="h-1.5 bg-slate-700/50 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            t.champion
-                              ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                              : 'bg-gradient-to-r from-violet-500 to-fuchsia-500'
-                          }`}
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  </Link>
-
-                  {/* Delete Button */}
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setDeleteId(t.id);
-                    }}
-                    className="absolute top-4 right-4 p-2 rounded-lg opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                    title="Xóa giải đấu"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            })}
+        <div className="relative max-w-[1200px] mx-auto text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-sm font-medium mb-8 animate-fadeIn">
+            <Sparkles className="w-4 h-4" />
+            Miễn phí • Không giới hạn giải đấu
           </div>
-        )}
 
-        {/* Collaborating Tournaments */}
-        {collabTournaments.length > 0 && (
-          <>
-            <div className="flex items-center gap-3 mb-5 mt-10">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
-                <span className="text-sm">🤝</span>
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-white">Giải đấu cộng tác</h2>
-                <p className="text-xs text-slate-500">{collabTournaments.length} giải đấu bạn được mời cập nhật kết quả</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {collabTournaments.map((t, i) => {
-                const status = getStatus(t);
-                const progress = getProgress(t);
-                return (
-                  <div
-                    key={t.id}
-                    className="group relative bg-slate-800/50 border border-emerald-500/10 rounded-2xl overflow-hidden hover:border-emerald-500/30 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/5 animate-fadeIn"
-                    style={{ animationDelay: `${i * 60}ms`, animationFillMode: 'both' }}
-                  >
-                    <Link href={`/tournament/${t.id}`} className="block p-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${status.color}`}>
-                          <span>{status.icon}</span>
-                          {status.label}
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          🤝 Cộng tác
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-bold text-white mb-3 group-hover:text-emerald-300 transition-colors line-clamp-2">
-                        {t.name}
-                      </h3>
-                      <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {formatDate(t.created_at)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5" />
-                          {t.num_groups === 0
-                            ? 'Loại trực tiếp'
-                            : t.num_groups === 1
-                            ? `League • ${t.teams_per_group} đội`
-                            : `${t.num_groups} bảng × ${t.teams_per_group} đội`}
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-slate-500">Tiến độ</span>
-                          <span className="text-slate-400 font-medium">{progress}%</span>
-                        </div>
-                        <div className="h-1.5 bg-slate-700/50 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              t.champion
-                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                                : 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                            }`}
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </main>
+          <h1 className="text-5xl md:text-7xl font-extrabold text-white leading-tight mb-6 animate-fadeIn" style={{ animationDelay: '100ms' }}>
+            Quản lý giải đấu
+            <br />
+            <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-amber-400 bg-clip-text text-transparent">
+              đơn giản & chuyên nghiệp
+            </span>
+          </h1>
 
-      <ConfirmModal
-        isOpen={!!deleteId}
-        message="Bạn có chắc muốn xóa giải đấu này? Hành động này không thể hoàn tác."
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteId(null)}
-      />
-    </>
+          <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 animate-fadeIn" style={{ animationDelay: '200ms' }}>
+            Tạo giải đấu, nhập đội, cập nhật kết quả — mọi thứ tự động tính toán.
+            Chia sẻ link để mọi người theo dõi trực tiếp.
+          </p>
+
+          <div className="flex items-center justify-center gap-4 animate-fadeIn" style={{ animationDelay: '300ms' }}>
+            <Link
+              href="/auth/register"
+              className="group flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold text-lg hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-2xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:scale-[1.02]"
+            >
+              Tạo giải đấu ngay
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+
+          {/* Supported sports */}
+          <div className="flex items-center justify-center gap-3 mt-12 animate-fadeIn" style={{ animationDelay: '400ms' }}>
+            {sports.map((s, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/50 border border-white/5 text-sm"
+              >
+                <span>{s.emoji}</span>
+                <span className="text-slate-400">{s.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="relative py-24 px-6">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              Mọi thứ bạn cần cho một giải đấu
+            </h2>
+            <p className="text-slate-400 text-lg max-w-xl mx-auto">
+              Từ thiết lập đội, quản lý vòng bảng đến sơ đồ knockout — tất cả trong một nền tảng.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((f, i) => (
+              <div
+                key={i}
+                className="group p-6 rounded-2xl bg-slate-800/30 border border-white/5 hover:border-white/10 transition-all duration-300 hover:shadow-lg animate-fadeIn"
+                style={{ animationDelay: `${i * 80}ms`, animationFillMode: 'both' }}
+              >
+                <div className={`w-12 h-12 rounded-xl ${f.bg} flex items-center justify-center mb-4 text-white/80`}>
+                  {f.icon}
+                </div>
+                <h3 className="text-lg font-bold text-white mb-2">{f.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="relative py-24 px-6">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/2 left-0 w-[400px] h-[400px] bg-emerald-500/5 rounded-full blur-[120px]" />
+        </div>
+
+        <div className="relative max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              Chỉ 3 bước đơn giản
+            </h2>
+            <p className="text-slate-400 text-lg">
+              Bắt đầu giải đấu trong vòng chưa đến 2 phút
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              {
+                step: '01',
+                title: 'Tạo giải đấu',
+                desc: 'Đặt tên, chọn thể thức (vòng bảng, loại trực tiếp, league), nhập danh sách đội.',
+                color: 'text-violet-400',
+                border: 'border-violet-500/20',
+              },
+              {
+                step: '02',
+                title: 'Cập nhật kết quả',
+                desc: 'Bấm vào trận đấu, nhập tỉ số. Bảng xếp hạng và nhánh đấu tự động cập nhật.',
+                color: 'text-fuchsia-400',
+                border: 'border-fuchsia-500/20',
+              },
+              {
+                step: '03',
+                title: 'Chia sẻ & theo dõi',
+                desc: 'Gửi link cho mọi người. Ai cũng có thể theo dõi kết quả trực tiếp.',
+                color: 'text-amber-400',
+                border: 'border-amber-500/20',
+              },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className={`relative p-8 rounded-2xl bg-slate-800/20 border ${item.border} text-center animate-fadeIn`}
+                style={{ animationDelay: `${i * 120}ms`, animationFillMode: 'both' }}
+              >
+                <div className={`text-5xl font-black ${item.color} opacity-20 mb-4`}>{item.step}</div>
+                <h3 className="text-xl font-bold text-white mb-3">{item.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="relative py-24 px-6">
+        <div className="max-w-[700px] mx-auto text-center">
+          <div className="p-12 rounded-3xl bg-gradient-to-br from-violet-500/10 to-fuchsia-500/10 border border-violet-500/20">
+            <Globe className="w-12 h-12 text-violet-400 mx-auto mb-6" />
+            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
+              Sẵn sàng bắt đầu?
+            </h2>
+            <p className="text-slate-400 text-lg mb-8">
+              Tạo giải đấu đầu tiên miễn phí ngay hôm nay
+            </p>
+            <Link
+              href="/auth/register"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold text-lg hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-2xl shadow-violet-500/25 hover:shadow-violet-500/40 hover:scale-[1.02]"
+            >
+              Tạo tài khoản miễn phí
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <div className="flex items-center justify-center gap-6 mt-6 text-sm text-slate-500">
+              <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-emerald-500" /> Miễn phí</span>
+              <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-emerald-500" /> Không giới hạn</span>
+              <span className="flex items-center gap-1.5"><Check className="w-4 h-4 text-emerald-500" /> Không quảng cáo</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-white/5 py-8 px-6">
+        <div className="max-w-[1200px] mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2 text-slate-500 text-sm">
+            <Trophy className="w-4 h-4" />
+            <span>giaidau.io.vn</span>
+          </div>
+          <p className="text-xs text-slate-600">
+            © {new Date().getFullYear()} Giải Đấu. All rights reserved.
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }
