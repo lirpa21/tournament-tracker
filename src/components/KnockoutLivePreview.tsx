@@ -218,8 +218,8 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
                         key={mIdx}
                         data-r={rIdx}
                         data-m={mIdx}
-                        className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-40"
-                        style={{ animation: `fadeSlideIn 0.4s ease-out ${Math.min(delay1, delay2)}ms both` }}
+                        className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-40 animate-fadeIn"
+                        style={{ animationDelay: `${Math.min(delay1, delay2)}ms`, animationFillMode: 'both' }}
                       >
                         {rIdx === 0 && match.team1 ? (
                           <div
