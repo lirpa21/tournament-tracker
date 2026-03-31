@@ -195,8 +195,8 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
               <div key={rIdx} className="flex-shrink-0 px-5 flex flex-col" style={{ zIndex: 2 }}>
                 <div
                   data-label={rIdx}
-                  className="text-center text-xs font-medium text-violet-400 mb-4 h-4"
-                  style={{ animation: `fadeSlideIn 0.4s ease-out ${rIdx * 300}ms both` }}
+                  className="text-center text-xs font-medium text-violet-400 mb-4 h-4 animate-fadeIn"
+                  style={{ animationDelay: `${rIdx * 300}ms`, animationFillMode: 'both' }}
                 >
                   {round.matches.length === 1 ? `🏆 ${round.name}` : round.name}
                 </div>
