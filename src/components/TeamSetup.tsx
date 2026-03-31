@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Users, Zap } from 'lucide-react';
 import { CategoryFull } from '@/types/tournament';
 import { startTournament, toggleThirdPlace, renameTeams, resetCategoryTeams } from '@/lib/db';
+import KnockoutLivePreview from './KnockoutLivePreview';
 
 interface TeamSetupProps {
   category: CategoryFull;
@@ -260,6 +261,9 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
                 className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all resize-none font-mono text-sm"
               />
               <p className="text-xs text-slate-500 mt-1">{parseTeams(groupTexts['knockout'] || '').length} đội</p>
+
+              {/* Live Bracket Preview */}
+              <KnockoutLivePreview teams={parseTeams(groupTexts['knockout'] || '')} />
             </div>
           ) : (
             <div className={`grid gap-4 ${groups.length <= 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
