@@ -37,7 +37,20 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
       matches: firstRound.map(m => ({ ...m, visible: !!(m.team1 || m.team2) })),
     });
 
-    // Only show first round — no subsequent TBD rounds
+    // Build subsequent rounds (Bán kết, Chung kết, etc.)
+    let prev = firstRound;
+    while (prev.length > 1) {
+      const next: RoundMatch[] = [];
+      for (let i = 0; i < prev.length; i += 2) {
+        const p1 = prev[i];
+        const p2 = prev[i + 1];
+        const bothComplete = !!(p1?.team1 && p1?.team2 && p2?.team1 && p2?.team2);
+        next.push({ team1: null, team2: null, visible: bothComplete });
+      }
+      allRounds.push({ name: getRoundName(next.length), matches: next });
+      prev = next;
+    }
+
     return allRounds;
   }, [teams]);
 
