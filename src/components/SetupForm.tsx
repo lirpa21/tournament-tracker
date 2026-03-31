@@ -97,40 +97,36 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Tournament Name */}
-          <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
-            <label className="block text-sm font-medium text-slate-300 mb-2">Tên giải đấu</label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="VD: Giải Pickleball Mở Rộng 2026"
-              className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all"
-              required
-            />
-          </div>
-
-          {/* Date & Location */}
-          <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">📅 Thời gian</label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">📍 Địa điểm</label>
-                <input
-                  type="text"
-                  value={location}
-                  onChange={e => setLocation(e.target.value)}
-                  placeholder="VD: Sân Pickleball Quận 7, TP.HCM"
-                  className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all"
-                />
-              </div>
+          <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 backdrop-blur-sm space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Tên giải đấu</label>
+              <input
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="VD: Giải Pickleball Mở Rộng 2026"
+                className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">📅 Thời gian</label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={e => setStartDate(e.target.value)}
+                className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">📍 Địa điểm</label>
+              <input
+                type="text"
+                value={location}
+                onChange={e => setLocation(e.target.value)}
+                placeholder="VD: Sân Pickleball Quận 7, TP.HCM"
+                className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all"
+              />
             </div>
           </div>
           {/* Categories */}
