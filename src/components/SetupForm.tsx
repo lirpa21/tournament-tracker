@@ -164,7 +164,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                         type="text"
                         value={cat.name}
                         onChange={e => updateCategory(catIdx, { name: e.target.value })}
-                        placeholder={isSingleCategory ? 'VD: Bóng Đá, Pickleball...' : 'VD: Đôi Nam, Đôi Nữ, Đôi Nam Nữ'}
+                        placeholder="VD: Đôi Nam, Đôi Nữ, Đôi Nam Nữ, Đơn Nam, Đơn Nữ..."
                         className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all"
                       />
                     </div>
