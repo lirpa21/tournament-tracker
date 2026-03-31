@@ -199,14 +199,14 @@ export default function Home() {
                   {/* Card Link */}
                   <Link href={`/tournament/${t.id}`} className="block p-6">
                     {/* Status Badge */}
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-4 pr-8">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${status.color}`}>
                         <span>{status.icon}</span>
                         {status.label}
                       </span>
                       {t.champion && (
                         <div className="flex items-center gap-1 text-amber-400">
-                          <Crown className="w-4 h-4" />
+                          <Crown className="w-4 h-4 flex-shrink-0" />
                           <span className="text-xs font-medium truncate max-w-[100px]">{t.champion}</span>
                         </div>
                       )}
