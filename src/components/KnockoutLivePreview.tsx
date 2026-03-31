@@ -68,6 +68,9 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
       el.style.transform = '';
     });
 
+    // Force reflow so measurements are accurate
+    void container.offsetHeight;
+
     // Phase 2: Reposition later-round matches to center on source pairs
     for (let rIdx = 1; rIdx < rounds.length; rIdx++) {
       for (let mIdx = 0; mIdx < rounds[rIdx].matches.length; mIdx++) {
@@ -104,6 +107,9 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
           label.style.transform = `translateY(${labelOffset}px)`;
         }
       }
+
+      // Force reflow before processing next round
+      void container.offsetHeight;
     }
 
     // Phase 3: Draw SVG lines
