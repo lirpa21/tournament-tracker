@@ -113,3 +113,19 @@ export async function adminDeleteUser(userId: string): Promise<void> {
   const { error } = await supabase.rpc('admin_delete_user', { target_user_id: userId });
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Promote user to admin
+ */
+export async function adminPromoteUser(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_promote_user', { target_user_id: userId });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Demote user from admin
+ */
+export async function adminDemoteUser(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_demote_user', { target_user_id: userId });
+  if (error) throw new Error(error.message);
+}

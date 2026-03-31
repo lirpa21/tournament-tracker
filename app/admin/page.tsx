@@ -6,13 +6,14 @@ import Link from 'next/link';
 import {
   BarChart3, Users, Trophy, Search, Trash2, Ban,
   ShieldCheck, ShieldOff, ArrowLeft, Activity, UserX,
-  TrendingUp, Loader2, ChevronLeft, ChevronRight, ExternalLink
+  TrendingUp, Loader2, ChevronLeft, ChevronRight, ExternalLink, Crown
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import ConfirmModal from '@/components/ConfirmModal';
 import {
   checkIsAdmin, getAdminStats, getAdminUsers, getAdminTournaments,
   adminDeleteTournament, adminBanUser, adminDeleteUser,
+  adminPromoteUser, adminDemoteUser,
   AdminStats, AdminUser, AdminTournament
 } from '@/lib/admin';
 
@@ -143,6 +144,24 @@ export default function AdminPage() {
         setConfirmAction(null);
         loadUsers();
         loadStats();
+      },
+    });
+  };
+
+  const handleToggleAdmin = (u: AdminUser) => {
+    if (u.id === user?.id) return; // Cannot change own admin status
+    setConfirmAction({
+      message: u.is_admin
+        ? `Hạ quyền admin của ${u.email}? User sẽ không còn truy cập Admin Dashboard.`
+        : `Thăng ${u.email} lên Admin? User sẽ có đầy đủ quyền quản trị.`,
+      onConfirm: async () => {
+        if (u.is_admin) {
+          await adminDemoteUser(u.id);
+        } else {
+          await adminPromoteUser(u.id);
+        }
+        setConfirmAction(null);
+        loadUsers();
       },
     });
   };
@@ -324,28 +343,45 @@ export default function AdminPage() {
                               )}
                             </td>
                             <td className="py-3 px-4 text-right">
-                              {!u.is_admin && (
-                                <div className="flex items-center justify-end gap-1">
+                              <div className="flex items-center justify-end gap-1">
+                                {/* Admin toggle - not for self */}
+                                {u.id !== user?.id && (
                                   <button
-                                    onClick={() => handleBanUser(u)}
-                                    title={isBanned ? 'Mở khoá' : 'Khoá'}
+                                    onClick={() => handleToggleAdmin(u)}
+                                    title={u.is_admin ? 'Hạ quyền admin' : 'Thăng admin'}
                                     className={`p-2 rounded-lg transition-all ${
-                                      isBanned
-                                        ? 'text-emerald-400 hover:bg-emerald-500/10'
-                                        : 'text-amber-400 hover:bg-amber-500/10'
+                                      u.is_admin
+                                        ? 'text-red-400 hover:bg-red-500/10'
+                                        : 'text-violet-400 hover:bg-violet-500/10'
                                     }`}
                                   >
-                                    {isBanned ? <ShieldOff className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                                    <Crown className="w-4 h-4" />
                                   </button>
-                                  <button
-                                    onClick={() => handleDeleteUser(u)}
-                                    title="Xoá user"
-                                    className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-all"
-                                  >
-                                    <UserX className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              )}
+                                )}
+                                {/* Ban/Delete - not for admins or self */}
+                                {!u.is_admin && u.id !== user?.id && (
+                                  <>
+                                    <button
+                                      onClick={() => handleBanUser(u)}
+                                      title={isBanned ? 'Mở khoá' : 'Khoá'}
+                                      className={`p-2 rounded-lg transition-all ${
+                                        isBanned
+                                          ? 'text-emerald-400 hover:bg-emerald-500/10'
+                                          : 'text-amber-400 hover:bg-amber-500/10'
+                                      }`}
+                                    >
+                                      {isBanned ? <ShieldOff className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                                    </button>
+                                    <button
+                                      onClick={() => handleDeleteUser(u)}
+                                      title="Xoá user"
+                                      className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-all"
+                                    >
+                                      <UserX className="w-4 h-4" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
