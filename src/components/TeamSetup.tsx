@@ -261,6 +261,12 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
                 className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all resize-none font-mono text-sm"
               />
               <p className="text-xs text-slate-500 mt-1">{parseTeams(groupTexts['knockout'] || '').length} đội</p>
+              {(() => {
+                const dup = findDuplicates();
+                return dup ? (
+                  <p className="text-xs text-red-400 mt-1">⚠️ Tên đội &quot;{dup}&quot; bị trùng</p>
+                ) : null;
+              })()}
 
               {/* Live Bracket Preview */}
               <KnockoutLivePreview teams={parseTeams(groupTexts['knockout'] || '')} />
