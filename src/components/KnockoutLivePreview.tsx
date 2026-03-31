@@ -1,88 +1,156 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef, useCallback, useEffect } from 'react';
 
 interface KnockoutLivePreviewProps {
   teams: string[];
 }
 
 export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps) {
+  const bracketRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
   // Build bracket rounds from teams
   const rounds = useMemo(() => {
     if (teams.length === 0) return [];
 
-    // First round: pair teams 1v2, 3v4, etc.
-    const firstRound: { team1: string | null; team2: string | null }[] = [];
-    // Calculate total slots needed (next power of 2)
     const totalSlots = teams.length <= 1 ? 2 : Math.pow(2, Math.ceil(Math.log2(teams.length)));
     const numFirstRoundMatches = totalSlots / 2;
 
+    const firstRound: { team1: string | null; team2: string | null }[] = [];
     for (let i = 0; i < numFirstRoundMatches; i++) {
-      const t1 = teams[i * 2] || null;
-      const t2 = teams[i * 2 + 1] || null;
-      firstRound.push({ team1: t1, team2: t2 });
+      firstRound.push({ team1: teams[i * 2] || null, team2: teams[i * 2 + 1] || null });
     }
 
-    // Only show matches that have at least 1 team
-    const visibleFirstRound = firstRound.filter(m => m.team1 || m.team2);
-    if (visibleFirstRound.length === 0) return [];
-
-    const allRounds: { name: string; matches: { team1: string | null; team2: string | null; visible: boolean }[] }[] = [];
-
-    // Determine round names
-    const getRoundName = (matchCount: number) => {
-      if (matchCount === 1) return 'Chung kết';
-      if (matchCount === 2) return 'Bán kết';
-      if (matchCount === 4) return 'Tứ kết';
-      return `Vòng 1/${matchCount * 2}`;
+    const getRoundName = (n: number) => {
+      if (n === 1) return 'Chung kết';
+      if (n === 2) return 'Bán kết';
+      if (n === 4) return 'Tứ kết';
+      return `Vòng 1/${n * 2}`;
     };
 
-    // First round
+    type RoundMatch = { team1: string | null; team2: string | null; visible: boolean };
+    const allRounds: { name: string; matches: RoundMatch[] }[] = [];
+
     allRounds.push({
       name: getRoundName(numFirstRoundMatches),
-      matches: firstRound.map(m => ({
-        team1: m.team1,
-        team2: m.team2,
-        visible: !!(m.team1 || m.team2),
-      })),
+      matches: firstRound.map(m => ({ ...m, visible: !!(m.team1 || m.team2) })),
     });
 
-    // Build subsequent rounds
-    let prevMatches = firstRound;
-    while (prevMatches.length > 1) {
-      const nextMatches: { team1: string | null; team2: string | null; visible: boolean }[] = [];
-      for (let i = 0; i < prevMatches.length; i += 2) {
-        const pair1 = prevMatches[i];
-        const pair2 = prevMatches[i + 1];
-
-        // A next-round slot is visible when BOTH source pairs have at least 2 teams each
-        const pair1Complete = !!(pair1?.team1 && pair1?.team2);
-        const pair2Complete = !!(pair2?.team1 && pair2?.team2);
-        const isVisible = pair1Complete && pair2Complete;
-
-        nextMatches.push({
-          team1: null, // TBD
-          team2: null,
-          visible: isVisible,
-        });
-      }
-      allRounds.push({
-        name: getRoundName(nextMatches.length),
-        matches: nextMatches,
-      });
-      prevMatches = nextMatches.map(m => ({ team1: m.team1, team2: m.team2 }));
-    }
-
+    // Only show first round — no subsequent TBD rounds
     return allRounds;
   }, [teams]);
 
+  // Draw connector lines using DOM measurement (same approach as BracketPreview)
+  const drawLines = useCallback(() => {
+    if (!bracketRef.current || !svgRef.current) return;
+    const container = bracketRef.current;
+    const svg = svgRef.current;
+
+    // Phase 1: Reset transforms on later-round matches
+    container.querySelectorAll<HTMLElement>('[data-r], [data-label]').forEach(el => {
+      el.style.transform = '';
+    });
+
+    // Phase 2: Reposition later-round matches to center on source pairs
+    for (let rIdx = 1; rIdx < rounds.length; rIdx++) {
+      for (let mIdx = 0; mIdx < rounds[rIdx].matches.length; mIdx++) {
+        if (!rounds[rIdx].matches[mIdx].visible) continue;
+
+        const src1 = container.querySelector(`[data-r="${rIdx - 1}"][data-m="${mIdx * 2}"]`);
+        const src2 = container.querySelector(`[data-r="${rIdx - 1}"][data-m="${mIdx * 2 + 1}"]`);
+        const dest = container.querySelector(`[data-r="${rIdx}"][data-m="${mIdx}"]`) as HTMLElement;
+        if (!src1 || !src2 || !dest) continue;
+
+        const s1 = src1.getBoundingClientRect();
+        const s2 = src2.getBoundingClientRect();
+        const d = dest.getBoundingClientRect();
+
+        const targetY = (s1.top + s1.height / 2 + s2.top + s2.height / 2) / 2;
+        const currentY = d.top + d.height / 2;
+        const offset = targetY - currentY;
+
+        if (Math.abs(offset) > 0.5) {
+          dest.style.transform = `translateY(${offset}px)`;
+        }
+      }
+
+      // Reposition label
+      const label = container.querySelector(`[data-label="${rIdx}"]`) as HTMLElement;
+      const firstMatch = container.querySelector(`[data-r="${rIdx}"][data-m="0"]`);
+      if (label && firstMatch) {
+        const matchRect = firstMatch.getBoundingClientRect();
+        const labelRect = label.getBoundingClientRect();
+        const targetBottom = matchRect.top - 16;
+        const currentBottom = labelRect.bottom;
+        const labelOffset = targetBottom - currentBottom;
+        if (Math.abs(labelOffset) > 0.5) {
+          label.style.transform = `translateY(${labelOffset}px)`;
+        }
+      }
+    }
+
+    // Phase 3: Draw SVG lines
+    const cRect = container.getBoundingClientRect();
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const createLine = (x1: number, y1: number, x2: number, y2: number) => {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(x1));
+      line.setAttribute('y1', String(y1));
+      line.setAttribute('x2', String(x2));
+      line.setAttribute('y2', String(y2));
+      line.setAttribute('stroke', 'rgba(139,92,246,0.3)');
+      line.setAttribute('stroke-width', '2');
+      svg.appendChild(line);
+    };
+
+    for (let rIdx = 0; rIdx < rounds.length - 1; rIdx++) {
+      const nextRound = rounds[rIdx + 1];
+      for (let pIdx = 0; pIdx < nextRound.matches.length; pIdx++) {
+        if (!nextRound.matches[pIdx].visible) continue;
+
+        const m1El = container.querySelector(`[data-r="${rIdx}"][data-m="${pIdx * 2}"]`);
+        const m2El = container.querySelector(`[data-r="${rIdx}"][data-m="${pIdx * 2 + 1}"]`);
+        const nEl = container.querySelector(`[data-r="${rIdx + 1}"][data-m="${pIdx}"]`);
+
+        if (!m1El || !m2El || !nEl) continue;
+
+        const m1 = m1El.getBoundingClientRect();
+        const m2 = m2El.getBoundingClientRect();
+        const n = nEl.getBoundingClientRect();
+
+        const y1 = m1.top + m1.height / 2 - cRect.top;
+        const y2 = m2.top + m2.height / 2 - cRect.top;
+        const yN = n.top + n.height / 2 - cRect.top;
+
+        const xStart = m1.right - cRect.left;
+        const xEnd = n.left - cRect.left;
+        const xMid = (xStart + xEnd) / 2;
+
+        createLine(xStart, y1, xMid, y1);
+        createLine(xStart, y2, xMid, y2);
+        createLine(xMid, y1, xMid, y2);
+        createLine(xMid, yN, xEnd, yN);
+      }
+    }
+  }, [rounds]);
+
+  useEffect(() => {
+    const timer = requestAnimationFrame(drawLines);
+    const handleResize = () => requestAnimationFrame(drawLines);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      cancelAnimationFrame(timer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [drawLines]);
+
   if (teams.length === 0) return null;
 
-  // Calculate animation delay for each team slot based on their index
   const getTeamDelay = (roundIdx: number, matchIdx: number, isTeam2: boolean) => {
-    if (roundIdx > 0) return roundIdx * 300 + 200; // Later rounds animate after first round
-    const teamGlobalIdx = matchIdx * 2 + (isTeam2 ? 1 : 0);
-    return teamGlobalIdx * 80; // Stagger first round teams
+    if (roundIdx > 0) return roundIdx * 300 + 200;
+    return (matchIdx * 2 + (isTeam2 ? 1 : 0)) * 80;
   };
 
   return (
@@ -94,33 +162,30 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
       </div>
 
       <div className="overflow-x-auto pb-2">
-        <div className="relative flex gap-0 min-w-max items-start">
+        <div ref={bracketRef} className="relative flex gap-0 min-w-max items-center">
+          <svg ref={svgRef} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }} />
+
           {rounds.map((round, rIdx) => {
-            const hasVisibleMatch = round.matches.some(m => m.visible);
-            if (!hasVisibleMatch) return null;
+            const hasVisible = round.matches.some(m => m.visible);
+            if (!hasVisible) return null;
 
             return (
-              <div key={rIdx} className="flex-shrink-0 px-3 flex flex-col" style={{ zIndex: 2 }}>
-                {/* Round label */}
+              <div key={rIdx} className="flex-shrink-0 px-5 flex flex-col" style={{ zIndex: 2 }}>
                 <div
-                  className="text-center text-xs font-medium text-violet-400 mb-3 h-4 transition-opacity duration-300"
-                  style={{
-                    opacity: hasVisibleMatch ? 1 : 0,
-                    animation: `fadeSlideIn 0.4s ease-out ${rIdx * 300}ms both`,
-                  }}
+                  data-label={rIdx}
+                  className="text-center text-xs font-medium text-violet-400 mb-4 h-4"
+                  style={{ animation: `fadeSlideIn 0.4s ease-out ${rIdx * 300}ms both` }}
                 >
                   {round.matches.length === 1 ? `🏆 ${round.name}` : round.name}
                 </div>
 
-                {/* Matches */}
                 <div
                   className="flex flex-col justify-around flex-1"
-                  style={{ gap: `${8 + (Math.pow(2, rIdx) - 1) * 48}px` }}
+                  style={{ gap: `${8 + (Math.pow(2, rIdx) - 1) * 56}px` }}
                 >
                   {round.matches.map((match, mIdx) => {
                     if (!match.visible) {
-                      // Invisible placeholder to maintain spacing
-                      return <div key={mIdx} className="w-36 h-[52px] opacity-0" />;
+                      return <div key={mIdx} className="w-40 h-[52px] opacity-0" />;
                     }
 
                     const delay1 = getTeamDelay(rIdx, mIdx, false);
@@ -129,18 +194,15 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
                     return (
                       <div
                         key={mIdx}
-                        className="w-36 rounded-lg overflow-hidden border border-white/5 bg-slate-900/60"
-                        style={{
-                          animation: `fadeSlideIn 0.4s ease-out ${Math.min(delay1, delay2)}ms both`,
-                        }}
+                        data-r={rIdx}
+                        data-m={mIdx}
+                        className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-40"
+                        style={{ animation: `fadeSlideIn 0.4s ease-out ${Math.min(delay1, delay2)}ms both` }}
                       >
-                        {/* Team 1 */}
                         {rIdx === 0 && match.team1 ? (
                           <div
                             className="px-3 py-1.5 text-xs text-slate-200 border-b border-white/5 truncate font-medium"
-                            style={{
-                              animation: `fadeSlideIn 0.3s ease-out ${delay1}ms both`,
-                            }}
+                            style={{ animation: `fadeSlideIn 0.3s ease-out ${delay1}ms both` }}
                           >
                             {match.team1}
                           </div>
@@ -150,13 +212,10 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
                           </div>
                         )}
 
-                        {/* Team 2 */}
                         {rIdx === 0 && match.team2 ? (
                           <div
                             className="px-3 py-1.5 text-xs text-slate-200 truncate font-medium"
-                            style={{
-                              animation: `fadeSlideIn 0.3s ease-out ${delay2}ms both`,
-                            }}
+                            style={{ animation: `fadeSlideIn 0.3s ease-out ${delay2}ms both` }}
                           >
                             {match.team2}
                           </div>
@@ -172,78 +231,8 @@ export default function KnockoutLivePreview({ teams }: KnockoutLivePreviewProps)
               </div>
             );
           })}
-
-          {/* SVG Connectors */}
-          <ConnectorLines rounds={rounds} />
         </div>
       </div>
     </div>
-  );
-}
-
-// Connector lines between rounds
-function ConnectorLines({ rounds }: { rounds: { name: string; matches: { team1: string | null; team2: string | null; visible: boolean }[] }[] }) {
-  // We draw simple SVG connectors
-  // This uses CSS-based approach since we can't easily measure DOM in SSR
-  return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
-      {rounds.map((round, rIdx) => {
-        if (rIdx === 0) return null;
-
-        return round.matches.map((match, mIdx) => {
-          if (!match.visible) return null;
-
-          const prevRound = rounds[rIdx - 1];
-          const src1 = prevRound?.matches[mIdx * 2];
-          const src2 = prevRound?.matches[mIdx * 2 + 1];
-          if (!src1?.visible || !src2?.visible) return null;
-
-          // Calculate vertical positions based on match heights and gaps
-          const matchHeight = 52; // h-[52px]
-          const baseGap = 8;
-
-          // For round rIdx-1
-          const prevGap = baseGap + (Math.pow(2, rIdx - 1) - 1) * 48;
-          const prevBlockHeight = matchHeight + prevGap;
-
-          // For round rIdx
-          const currGap = baseGap + (Math.pow(2, rIdx) - 1) * 48;
-          const currBlockHeight = matchHeight + currGap;
-
-          // Y centers of source matches (relative to their round column)
-          const labelHeight = 28; // mb-3 + h-4
-          const y1 = labelHeight + (mIdx * 2) * prevBlockHeight + matchHeight / 2;
-          const y2 = labelHeight + (mIdx * 2 + 1) * prevBlockHeight + matchHeight / 2;
-          const yDest = labelHeight + mIdx * currBlockHeight + matchHeight / 2;
-
-          // X positions
-          const colWidth = 168; // w-36 + px-3*2 = 144 + 24
-          const x1 = (rIdx) * colWidth - 12; // right edge of prev round
-          const x2 = (rIdx) * colWidth + 12; // left edge of curr round
-          const xMid = (x1 + x2) / 2;
-
-          const animDelay = rIdx * 300 + 100;
-
-          return (
-            <g
-              key={`${rIdx}-${mIdx}`}
-              className="transition-opacity duration-300"
-              style={{
-                animation: `fadeSlideIn 0.4s ease-out ${animDelay}ms both`,
-              }}
-            >
-              {/* Horizontal from src1 */}
-              <line x1={x1} y1={y1} x2={xMid} y2={y1} stroke="rgba(139,92,246,0.3)" strokeWidth="1.5" />
-              {/* Horizontal from src2 */}
-              <line x1={x1} y1={y2} x2={xMid} y2={y2} stroke="rgba(139,92,246,0.3)" strokeWidth="1.5" />
-              {/* Vertical bar */}
-              <line x1={xMid} y1={y1} x2={xMid} y2={y2} stroke="rgba(139,92,246,0.3)" strokeWidth="1.5" />
-              {/* Horizontal to dest */}
-              <line x1={xMid} y1={yDest} x2={x2} y2={yDest} stroke="rgba(139,92,246,0.3)" strokeWidth="1.5" />
-            </g>
-          );
-        });
-      })}
-    </svg>
   );
 }
