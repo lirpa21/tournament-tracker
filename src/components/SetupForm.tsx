@@ -285,27 +285,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     )}
 
                     {/* Config based on format */}
-                    {cat.format === 'knockout_only' ? (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Số đội</label>
-                        <div className="grid grid-cols-4 gap-2">
-                          {[4, 8, 16, 32].map(n => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => updateCategory(catIdx, { numTeams: n })}
-                              className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
-                                cat.numTeams === n
-                                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                                  : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
-                              }`}
-                            >
-                              {n} đội
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : cat.format === 'league_only' ? (
+                    {cat.format === 'knockout_only' ? null : cat.format === 'league_only' ? (
                       <div>
                         <label className="block text-sm font-medium text-slate-300 mb-2">Số đội</label>
                         <select

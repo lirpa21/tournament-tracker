@@ -251,7 +251,7 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
           {isKnockout ? (
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                Danh sách đội (phải là 4, 8, 16, hoặc 32 đội)
+                Danh sách đội (số đội phải là lũy thừa của 2: 4, 8, 16, 32, 64...)
               </label>
               <textarea
                 value={groupTexts['knockout'] || ''}
