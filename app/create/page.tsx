@@ -21,6 +21,8 @@ export default function CreatePage() {
 
   const handleSubmit = async (data: {
     name: string;
+    startDate: string;
+    location: string;
     categories: {
       name: string;
       format: TournamentFormat;
@@ -34,7 +36,7 @@ export default function CreatePage() {
   }) => {
     if (!user) return;
     try {
-      const id = await createTournament(data.name, data.categories, user.id);
+      const id = await createTournament(data.name, data.categories, user.id, data.startDate, data.location);
       router.push(`/tournament/${id}`);
     } catch (e) {
       console.error('Error creating tournament:', e);

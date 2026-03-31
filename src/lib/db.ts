@@ -20,7 +20,9 @@ export interface CategoryInput {
 export async function createTournament(
   name: string,
   categoriesInput: CategoryInput[],
-  userId: string
+  userId: string,
+  startDate?: string,
+  location?: string
 ): Promise<string> {
   // 1. Create tournament record
   const { data: tournament, error: tErr } = await supabase
@@ -31,6 +33,8 @@ export async function createTournament(
       teams_per_group: categoriesInput[0]?.teamsPerGroup ?? 4,
       has_third_place: categoriesInput[0]?.hasThirdPlace || false,
       user_id: userId,
+      start_date: startDate || null,
+      location: location || null,
     })
     .select('id')
     .single();

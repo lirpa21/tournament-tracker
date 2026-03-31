@@ -242,6 +242,23 @@ export default function TournamentPage() {
             )}
           </button>
         </div>
+
+        {/* Tournament Info: Date & Location */}
+        {(tournament.start_date || tournament.location) && (
+          <div className="flex flex-wrap items-center gap-4 mb-4 text-sm text-slate-400">
+            {tournament.start_date && (
+              <span className="flex items-center gap-1.5">
+                📅 {new Date(tournament.start_date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+              </span>
+            )}
+            {tournament.location && (
+              <span className="flex items-center gap-1.5">
+                📍 {tournament.location}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Category Selector — only show if multiple categories */}
         {hasMultipleCategories && (
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2">

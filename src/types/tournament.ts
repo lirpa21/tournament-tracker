@@ -9,6 +9,8 @@ export interface Tournament {
   has_third_place: boolean;
   champion: string | null;
   user_id: string | null;
+  start_date: string | null;
+  location: string | null;
   created_at: string;
   updated_at: string;
 }
