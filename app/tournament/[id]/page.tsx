@@ -402,17 +402,20 @@ export default function TournamentPage() {
                     isOwner={isOwner}
                     onStarted={loadTournament}
                   />
-                  {isOwner && (
-                    <CollaboratorManager
-                      tournamentId={tournamentId}
-                      isOwner={isOwner}
-                    />
-                  )}
                 </div>
               )}
             </>
           );
         })()}
+        {/* Collaborator Manager — outside category tabs */}
+        {isOwner && (
+          <div className="mt-6">
+            <CollaboratorManager
+              tournamentId={tournamentId}
+              isOwner={isOwner}
+            />
+          </div>
+        )}
       </main>
 
       {/* Modals — for owners & collaborators */}
