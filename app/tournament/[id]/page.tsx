@@ -213,15 +213,15 @@ export default function TournamentPage() {
 
     activeCategory.groups.forEach((group, gIdx) => {
       const allPlayed = group.matches.length > 0 && group.matches.every(m => m.played);
+      const label = groupNames[gIdx]?.replace('Bảng ', '') || String.fromCharCode(65 + gIdx);
 
       if (allPlayed && group.teams.length >= 2) {
-        // Group completed - use real standings
+        // Group completed - show real team name with group origin subtitle (§ separator)
         const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
-        qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
-        qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
+        qualified.push({ team: `${standings[0].team}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
+        qualified.push({ team: `${standings[1].team}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
       } else {
         // Group not done - use placeholder
-        const label = groupNames[gIdx]?.replace('Bảng ', '') || String.fromCharCode(65 + gIdx);
         qualified.push({ team: `Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
         qualified.push({ team: `Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
       }

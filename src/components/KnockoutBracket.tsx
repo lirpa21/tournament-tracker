@@ -204,6 +204,19 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
   const hasSets = sets && sets.length > 0 && match.played;
   const activeSets = hasSets ? sets.filter((s: number[]) => s[0] > 0 || s[1] > 0) : [];
 
+  // Parse team name with optional group origin (§ separator)
+  const parseTeam = (name: string | null): { name: string; subtitle: string | null } => {
+    if (!name) return { name: 'TBD', subtitle: null };
+    if (name.includes('§')) {
+      const [teamName, origin] = name.split('§');
+      return { name: teamName, subtitle: origin };
+    }
+    return { name, subtitle: null };
+  };
+
+  const t1 = parseTeam(match.team1);
+  const t2 = parseTeam(match.team2);
+
   return (
     <div
       className={`bracket-match-el rounded-xl border border-white/10 overflow-hidden ${
@@ -213,9 +226,14 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
       onClick={onClick}
     >
       <div className={`flex items-center justify-between px-3 py-2 border-b border-white/5 gap-2 ${t1Class}`}>
-        <span className={`text-base flex-shrink-0 ${match.team1 ? 'text-white' : 'text-slate-600 italic'}`}>
-          {match.team1 || 'TBD'}
-        </span>
+        <div className="flex-shrink-0 min-w-0">
+          <span className={`text-base block truncate ${match.team1 ? 'text-white' : 'text-slate-600 italic'}`}>
+            {t1.name}
+          </span>
+          {t1.subtitle && (
+            <span className="text-[10px] text-violet-400/70 block truncate">{t1.subtitle}</span>
+          )}
+        </div>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (
             <span key={i} className={`text-xs w-7 text-center font-medium ${
@@ -235,9 +253,14 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
         </div>
       </div>
       <div className={`flex items-center justify-between px-3 py-2 gap-2 ${t2Class}`}>
-        <span className={`text-base flex-shrink-0 ${match.team2 ? 'text-white' : 'text-slate-600 italic'}`}>
-          {match.team2 || 'TBD'}
-        </span>
+        <div className="flex-shrink-0 min-w-0">
+          <span className={`text-base block truncate ${match.team2 ? 'text-white' : 'text-slate-600 italic'}`}>
+            {t2.name}
+          </span>
+          {t2.subtitle && (
+            <span className="text-[10px] text-violet-400/70 block truncate">{t2.subtitle}</span>
+          )}
+        </div>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (
             <span key={i} className={`text-xs w-7 text-center font-medium ${
