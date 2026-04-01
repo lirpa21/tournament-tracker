@@ -22,6 +22,10 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
     if (isRacket) {
       const setsData = parseSets(match.sets);
       if (setsData) {
+        // best_of=1: show set points directly (e.g. 21-15)
+        if (bestOf === 1 && setsData.length >= 1) {
+          return `${setsData[0][0]} - ${setsData[0][1]}`;
+        }
         let s1 = 0, s2 = 0;
         setsData.forEach((set: number[]) => {
           if (set[0] > set[1]) s1++;
@@ -35,6 +39,8 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
 
   const getMatchSets = (match: Match): number[][] | null => {
     if (!match.played || !isRacket) return null;
+    // best_of=1: set points already shown as main score, no need to repeat
+    if (bestOf === 1) return null;
     const setsData = parseSets(match.sets);
     if (!setsData || setsData.length === 0) return null;
     return setsData.filter((s: number[]) => s[0] > 0 || s[1] > 0);
