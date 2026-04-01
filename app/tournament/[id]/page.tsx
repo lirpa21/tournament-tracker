@@ -333,6 +333,7 @@ export default function TournamentPage() {
                     <Trophy className="w-4 h-4" />
                     Vòng Loại Trực Tiếp
                   </button>
+                  {canEdit && (
                   <button
                     onClick={() => setActiveTab('setup')}
                     className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-all border-b-2 -mb-px ${
@@ -344,6 +345,7 @@ export default function TournamentPage() {
                     <Users className="w-4 h-4" />
                     Thiết lập
                   </button>
+                  )}
                 </nav>
               )}
 
