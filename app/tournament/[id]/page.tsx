@@ -268,7 +268,6 @@ export default function TournamentPage() {
   return (
     <>
       <Header
-        tournamentName={tournament.name}
         onReset={() => router.push('/create')}
         showReset={isOwner}
         userEmail={user?.email}
@@ -276,13 +275,11 @@ export default function TournamentPage() {
         isAdmin={isAdminUser}
       />
 
-
-
-
       <main className="max-w-[1600px] mx-auto px-6 py-6">
-        {/* Share + Info Bar */}
+        {/* Tournament Title + Share */}
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <h2 className="text-2xl font-bold text-white">{tournament.name}</h2>
             {!isOwner && (
               <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
                 isCollaborator
