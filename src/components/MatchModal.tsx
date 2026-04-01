@@ -134,15 +134,18 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
       const winner = setsWon1 > setsWon2 ? match.team1 : setsWon2 > setsWon1 ? match.team2 : null;
       onSave(setsWon1, setsWon2, null, null, activeSets.length > 0 ? activeSets : null, winner);
     } else {
+      const isTied = score1 === score2;
+      const isNonZeroTie = isTied && score1 > 0;
+      const usePenalty = isNonZeroTie || penaltyEnabled;
       const winner = score1 > score2 ? match.team1
         : score2 > score1 ? match.team2
-        : penaltyEnabled ? (pen1 > pen2 ? match.team1 : pen2 > pen1 ? match.team2 : null)
+        : usePenalty ? (pen1 > pen2 ? match.team1 : pen2 > pen1 ? match.team2 : null)
         : null;
       onSave(
         score1,
         score2,
-        penaltyEnabled ? pen1 : null,
-        penaltyEnabled ? pen2 : null,
+        usePenalty ? pen1 : null,
+        usePenalty ? pen2 : null,
         null,
         winner
       );
@@ -261,44 +264,55 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
               </div>
 
               {/* Penalty section */}
-              {showPenalty && (
-                <div className="mt-6 pt-4 border-t border-white/5">
-                  <label className="flex items-center gap-3 cursor-pointer mb-4">
-                    <input
-                      type="checkbox"
-                      checked={penaltyEnabled}
-                      onChange={e => setPenaltyEnabled(e.target.checked)}
-                      className="w-4 h-4 rounded border-white/20 bg-slate-900/50 text-violet-500 focus:ring-violet-500/20"
-                    />
-                    <span className="text-sm text-slate-300">Penalty shootout</span>
-                  </label>
-                  {penaltyEnabled && (
-                    <div className="flex items-center justify-center gap-4">
-                      <div className="flex flex-col items-center gap-2">
-                        <span className="text-xs text-slate-400">{match.team1}</span>
+              {showPenalty && (() => {
+                const isTied = score1 === score2;
+                const isNonZeroTie = isTied && score1 > 0;
+                // Auto-enable penalty for non-zero ties
+                const showPen = isNonZeroTie || penaltyEnabled;
+
+                return (
+                  <div className="mt-6 pt-4 border-t border-white/5">
+                    {isNonZeroTie ? (
+                      <p className="text-sm text-amber-400 mb-4">⚠️ Hòa {score1}-{score2} — Cần đá luân lưu</p>
+                    ) : isTied && score1 === 0 ? (
+                      <label className="flex items-center gap-3 cursor-pointer mb-4">
                         <input
-                          type="number"
-                          min={0}
-                          value={pen1}
-                          onChange={e => setPen1(Math.max(0, parseInt(e.target.value) || 0))}
-                          className="w-16 h-12 text-center text-lg font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all"
+                          type="checkbox"
+                          checked={penaltyEnabled}
+                          onChange={e => setPenaltyEnabled(e.target.checked)}
+                          className="w-4 h-4 rounded border-white/20 bg-slate-900/50 text-violet-500 focus:ring-violet-500/20"
                         />
+                        <span className="text-sm text-slate-300">Penalty shootout</span>
+                      </label>
+                    ) : null}
+                    {showPen && (
+                      <div className="flex items-center justify-center gap-4">
+                        <div className="flex flex-col items-center gap-2">
+                          <span className="text-xs text-slate-400">{match.team1}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={pen1}
+                            onChange={e => setPen1(Math.max(0, parseInt(e.target.value) || 0))}
+                            className="w-16 h-12 text-center text-lg font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all"
+                          />
+                        </div>
+                        <span className="text-slate-500 font-bold">-</span>
+                        <div className="flex flex-col items-center gap-2">
+                          <span className="text-xs text-slate-400">{match.team2}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={pen2}
+                            onChange={e => setPen2(Math.max(0, parseInt(e.target.value) || 0))}
+                            className="w-16 h-12 text-center text-lg font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all"
+                          />
+                        </div>
                       </div>
-                      <span className="text-slate-500 font-bold">-</span>
-                      <div className="flex flex-col items-center gap-2">
-                        <span className="text-xs text-slate-400">{match.team2}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={pen2}
-                          onChange={e => setPen2(Math.max(0, parseInt(e.target.value) || 0))}
-                          className="w-16 h-12 text-center text-lg font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>
