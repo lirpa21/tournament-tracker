@@ -57,6 +57,7 @@ export default function CollaboratorManager({ tournamentId, isOwner }: Collabora
   };
 
   return (
+    <div className="max-w-3xl mx-auto">
     <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center">
@@ -142,6 +143,7 @@ export default function CollaboratorManager({ tournamentId, isOwner }: Collabora
           ))}
         </div>
       )}
+    </div>
     </div>
   );
 }
