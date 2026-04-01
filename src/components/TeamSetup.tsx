@@ -272,7 +272,7 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
               <KnockoutLivePreview teams={parseTeams(groupTexts['knockout'] || '')} />
             </div>
           ) : (
-            <div className={`grid gap-4 ${groups.length <= 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}`}>
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               {groups.map(group => {
                 const teams = parseTeams(groupTexts[group.id] || '');
                 return (
