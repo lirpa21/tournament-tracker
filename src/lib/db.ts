@@ -171,8 +171,8 @@ export async function startTournament(
           category_id: categoryId,
           group_id: gt.groupId,
           type: 'group',
-          round_index: null, match_index: mIdx,
-          round_name: null,
+          round_index: pair.round, match_index: mIdx,
+          round_name: `Lượt ${pair.round}`,
           team1: pair.team1, team2: pair.team2,
           score1: null, score2: null, penalty1: null, penalty2: null,
           sets: null, played: false, winner: null,
@@ -321,7 +321,7 @@ export async function getTournament(id: string): Promise<TournamentFull | null> 
 
     const groupsWithMatches: GroupWithMatches[] = catGroups.map(g => ({
       ...g,
-      matches: catMatches.filter(m => m.group_id === g.id).sort((a, b) => a.match_index - b.match_index),
+      matches: catMatches.filter(m => m.group_id === g.id).sort((a, b) => (a.round_index || 0) - (b.round_index || 0) || a.match_index - b.match_index),
     }));
 
     const knockoutMatches = catMatches

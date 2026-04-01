@@ -65,49 +65,85 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
       {/* Match List */}
       <div className="px-5 py-4 border-t border-white/5">
         <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Lịch thi đấu</h4>
-        <div className="space-y-2">
-          {group.matches.map((match) => {
-            const isWinner1 = match.played && match.winner === match.team1;
-            const isWinner2 = match.played && match.winner === match.team2;
-            const isDraw = match.played && !isWinner1 && !isWinner2;
-            const matchSets = getMatchSets(match);
+        <div className="space-y-4">
+          {(() => {
+            // Group matches by round
+            const rounds = new Map<number, typeof group.matches>();
+            const noRound: typeof group.matches = [];
+            group.matches.forEach(m => {
+              if (m.round_index != null) {
+                if (!rounds.has(m.round_index)) rounds.set(m.round_index, []);
+                rounds.get(m.round_index)!.push(m);
+              } else {
+                noRound.push(m);
+              }
+            });
 
-            return (
-              <div
-                key={match.id}
-                className="flex flex-col rounded-xl bg-slate-900/30 border border-white/[0.03] hover:bg-slate-900/50 hover:border-white/10 cursor-pointer transition-all group"
-                onClick={() => onMatchClick(match)}
-              >
-                <div className="flex items-center gap-3 p-3">
-                  <span className={`flex-1 text-sm text-right truncate ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
-                    {match.team1}
-                  </span>
-                  <span className={`px-4 py-1.5 rounded-lg text-sm font-bold min-w-[60px] text-center transition-all ${
-                    match.played
-                      ? 'bg-violet-500/10 text-violet-300 border border-violet-500/20'
-                      : 'bg-white/5 text-slate-500'
-                  }`}>
-                    {getMatchScore(match)}
-                  </span>
-                  <span className={`flex-1 text-sm truncate ${isWinner2 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
-                    {match.team2}
-                  </span>
-                </div>
-                {matchSets && matchSets.length > 0 && (
-                  <div className="px-3 pb-2 flex items-center justify-center gap-2">
-                    {matchSets.map((s: number[], i: number) => (
-                      <span key={i} className="text-xs">
-                        <span className={s[0] > s[1] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[0]}</span>
-                        <span className="text-slate-600">-</span>
-                        <span className={s[1] > s[0] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[1]}</span>
-                        {i < matchSets.length - 1 && <span className="text-slate-700 ml-1">,</span>}
-                      </span>
-                    ))}
+            const sortedRounds = [...rounds.entries()].sort((a, b) => a[0] - b[0]);
+            const hasRounds = sortedRounds.length > 0;
+
+            const renderMatch = (match: Match) => {
+              const isWinner1 = match.played && match.winner === match.team1;
+              const isWinner2 = match.played && match.winner === match.team2;
+              const isDraw = match.played && !isWinner1 && !isWinner2;
+              const matchSets = getMatchSets(match);
+
+              return (
+                <div
+                  key={match.id}
+                  className="flex flex-col rounded-xl bg-slate-900/30 border border-white/[0.03] hover:bg-slate-900/50 hover:border-white/10 cursor-pointer transition-all group"
+                  onClick={() => onMatchClick(match)}
+                >
+                  <div className="flex items-center gap-3 p-3">
+                    <span className={`flex-1 text-sm text-right truncate ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                      {match.team1}
+                    </span>
+                    <span className={`px-4 py-1.5 rounded-lg text-sm font-bold min-w-[60px] text-center transition-all ${
+                      match.played
+                        ? 'bg-violet-500/10 text-violet-300 border border-violet-500/20'
+                        : 'bg-white/5 text-slate-500'
+                    }`}>
+                      {getMatchScore(match)}
+                    </span>
+                    <span className={`flex-1 text-sm truncate ${isWinner2 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                      {match.team2}
+                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  {matchSets && matchSets.length > 0 && (
+                    <div className="px-3 pb-2 flex items-center justify-center gap-2">
+                      {matchSets.map((s: number[], i: number) => (
+                        <span key={i} className="text-xs">
+                          <span className={s[0] > s[1] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[0]}</span>
+                          <span className="text-slate-600">-</span>
+                          <span className={s[1] > s[0] ? 'text-amber-400 font-medium' : 'text-slate-500'}>{s[1]}</span>
+                          {i < matchSets.length - 1 && <span className="text-slate-700 ml-1">,</span>}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            };
+
+            if (hasRounds) {
+              return sortedRounds.map(([roundIdx, roundMatches]) => (
+                <div key={roundIdx}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-semibold text-violet-400 uppercase tracking-wider">
+                      Lượt {roundIdx}
+                    </span>
+                    <div className="flex-1 h-px bg-white/5" />
+                  </div>
+                  <div className="space-y-2">
+                    {roundMatches.map(renderMatch)}
+                  </div>
+                </div>
+              ));
+            }
+
+            // Fallback: no round info (legacy data)
+            return noRound.map(renderMatch);
+          })()}
         </div>
       </div>
     </div>

@@ -18,13 +18,32 @@ export function parseSets(sets: unknown): number[][] | null {
 /**
  * Generate round-robin matches for a group of teams
  */
-export function generateRoundRobin(teams: string[]): { team1: string; team2: string }[] {
-  const matches: { team1: string; team2: string }[] = [];
-  for (let i = 0; i < teams.length; i++) {
-    for (let j = i + 1; j < teams.length; j++) {
-      matches.push({ team1: teams[i], team2: teams[j] });
+export function generateRoundRobin(teams: string[]): { team1: string; team2: string; round: number }[] {
+  const matches: { team1: string; team2: string; round: number }[] = [];
+  const n = teams.length;
+  if (n < 2) return matches;
+
+  // Circle method for round-robin scheduling
+  // If odd number of teams, add a BYE placeholder
+  const list = [...teams];
+  const hasBye = n % 2 !== 0;
+  if (hasBye) list.push('__BYE__');
+
+  const totalTeams = list.length;
+  const numRounds = totalTeams - 1;
+  const half = totalTeams / 2;
+
+  // Fix first team, rotate the rest
+  for (let round = 0; round < numRounds; round++) {
+    for (let i = 0; i < half; i++) {
+      const home = i === 0 ? list[0] : list[((round + i - 1) % (totalTeams - 1)) + 1];
+      const away = list[((round + (totalTeams - 1) - i - 1) % (totalTeams - 1)) + 1];
+      // Skip BYE matches
+      if (home === '__BYE__' || away === '__BYE__') continue;
+      matches.push({ team1: home, team2: away, round: round + 1 });
     }
   }
+
   return matches;
 }
 
