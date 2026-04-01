@@ -38,7 +38,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
   const [startDate, setStartDate] = useState('');
   const [location, setLocation] = useState('');
   const [categories, setCategories] = useState<CategoryData[]>([
-    { name: '', format: 'group_knockout', sportType: 'football', bestOf: 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
   ]);
   const [expandedCat, setExpandedCat] = useState(0);
 
@@ -201,17 +201,6 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => updateCategory(catIdx, { sportType: 'football' })}
-                          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${
-                            cat.sportType === 'football'
-                              ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                              : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
-                          }`}
-                        >
-                          ⚽ Bóng đá
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => updateCategory(catIdx, { sportType: 'racket' })}
                           className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${
                             cat.sportType === 'racket'
@@ -220,6 +209,17 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                           }`}
                         >
                           🏸 Cầu vợt
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateCategory(catIdx, { sportType: 'football' })}
+                          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${
+                            cat.sportType === 'football'
+                              ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                              : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          ⚽ Bóng đá
                         </button>
                       </div>
                     </div>
