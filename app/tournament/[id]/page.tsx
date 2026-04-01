@@ -442,14 +442,57 @@ export default function TournamentPage() {
               {/* Knockout Tab — not for league_only */}
               {(activeTab === 'knockout' || activeCategory.format === 'knockout_only') && activeCategory.format !== 'league_only' && (
                 <div>
-                  {hasKnockout ? (
-                    <KnockoutBracket
-                      matches={activeCategory.knockoutMatches}
-                      thirdPlaceMatch={activeCategory.thirdPlaceMatch}
-                      onMatchClick={handleMatchClick}
-                      hasThirdPlace={activeCategory.has_third_place}
-                    />
-                  ) : activeCategory.format === 'knockout_only' ? null : previewBracket ? (
+                  {hasKnockout ? (() => {
+                    // Enrich real knockout matches with group origin labels
+                    let enrichedMatches = activeCategory.knockoutMatches;
+
+                    if (activeCategory.format === 'group_knockout' && activeCategory.groups.length > 0) {
+                      // Build team-to-group-origin mapping
+                      const teamOrigin = new Map<string, string>();
+                      activeCategory.groups.forEach(group => {
+                        const label = group.name.replace('Bảng ', '');
+                        const allPlayed = group.matches.length > 0 && group.matches.every(m => m.played);
+                        if (allPlayed && group.teams.length >= 2) {
+                          const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
+                          teamOrigin.set(standings[0].team, `Nhất bảng ${label}`);
+                          teamOrigin.set(standings[1].team, `Nhì bảng ${label}`);
+                        }
+                      });
+
+                      // Only enrich first-round matches (round_index === 0)
+                      if (teamOrigin.size > 0) {
+                        enrichedMatches = activeCategory.knockoutMatches.map(m => {
+                          if (m.round_index !== 0) return m;
+                          const t1Label = m.team1 ? teamOrigin.get(m.team1) : null;
+                          const t2Label = m.team2 ? teamOrigin.get(m.team2) : null;
+                          if (!t1Label && !t2Label) return m;
+                          return {
+                            ...m,
+                            team1: t1Label ? `${m.team1}§${t1Label}` : m.team1,
+                            team2: t2Label ? `${m.team2}§${t2Label}` : m.team2,
+                          };
+                        });
+                      }
+                    }
+
+                    return (
+                      <KnockoutBracket
+                        matches={enrichedMatches}
+                        thirdPlaceMatch={activeCategory.thirdPlaceMatch}
+                        onMatchClick={(m) => {
+                          // Strip § labels before opening modal
+                          const clean = {
+                            ...m,
+                            team1: m.team1?.split('§')[0] || m.team1,
+                            team2: m.team2?.split('§')[0] || m.team2,
+                          };
+                          handleMatchClick(clean);
+                        }}
+                        hasThirdPlace={activeCategory.has_third_place}
+                      />
+                    );
+                  })()
+                  : activeCategory.format === 'knockout_only' ? null : previewBracket ? (
                     <div>
                       {progress.percent < 100 && (
                         <div className="flex items-center gap-3 mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
@@ -467,8 +510,8 @@ export default function TournamentPage() {
                         </div>
                       )}
                       <KnockoutBracket
-                        matches={previewBracket.matches}
-                        thirdPlaceMatch={previewBracket.thirdPlaceMatch}
+                        matches={previewBracket!.matches}
+                        thirdPlaceMatch={previewBracket!.thirdPlaceMatch}
                         onMatchClick={() => {}}
                         hasThirdPlace={activeCategory.has_third_place}
                       />
