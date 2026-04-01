@@ -216,14 +216,14 @@ export default function TournamentPage() {
       const label = groupNames[gIdx]?.replace('Bảng ', '') || String.fromCharCode(65 + gIdx);
 
       if (allPlayed && group.teams.length >= 2) {
-        // Group completed - show real team name with group origin subtitle (§ separator)
+        // Group completed - real team name § group origin label
         const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
         qualified.push({ team: `${standings[0].team}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
         qualified.push({ team: `${standings[1].team}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
       } else {
-        // Group not done - use placeholder
-        qualified.push({ team: `Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
-        qualified.push({ team: `Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+        // Group not done - empty name § label (shows TBD in card, label outside)
+        qualified.push({ team: `§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
+        qualified.push({ team: `§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
       }
     });
 

@@ -128,17 +128,55 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
               {round.matches.length === 1 && rounds.length > 1 ? `🏆 ${round.name}` : round.name}
             </div>
             <div className="flex flex-col justify-around h-[calc(100%-2rem)] gap-4 px-2">
-              {round.matches.map((match, mIdx) => (
-                <div key={match.id} className="bracket-match-wrapper flex items-center">
-                  <BracketMatch
-                    match={match}
-                    isFinal={round.matches.length === 1}
-                    onClick={() => {
-                      if (match.team1 && match.team2) onMatchClick(match);
-                    }}
-                  />
-                </div>
-              ))}
+              {round.matches.map((match, mIdx) => {
+                // Parse § labels for first-round matches (preview bracket)
+                const parseLabel = (name: string | null) => {
+                  if (!name) return { display: null, label: null };
+                  if (name.includes('§')) {
+                    const [teamName, origin] = name.split('§');
+                    return { display: teamName || null, label: origin };
+                  }
+                  return { display: name, label: null };
+                };
+
+                const t1Info = parseLabel(match.team1);
+                const t2Info = parseLabel(match.team2);
+                const hasLabels = t1Info.label || t2Info.label;
+
+                // Create cleaned match for BracketMatch (strip § encoding)
+                const cleanMatch = hasLabels ? {
+                  ...match,
+                  team1: t1Info.display,
+                  team2: t2Info.display,
+                } : match;
+
+                return (
+                  <div key={match.id} className="bracket-match-wrapper flex items-center">
+                    {/* Group origin labels — left of first round */}
+                    {hasLabels && rIdx === 0 && (
+                      <div className="flex flex-col mr-3 flex-shrink-0" style={{ width: '7rem' }}>
+                        <div className="flex items-center border-b border-transparent" style={{ height: '2.25rem' }}>
+                          <span className="text-sm text-slate-400 truncate text-right w-full">
+                            {t1Info.label || ''}
+                          </span>
+                        </div>
+                        <div className="flex items-center" style={{ height: '2.25rem' }}>
+                          <span className="text-sm text-slate-400 truncate text-right w-full">
+                            {t2Info.label || ''}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    <BracketMatch
+                      match={cleanMatch}
+                      isFinal={round.matches.length === 1}
+                      onClick={() => {
+                        if (cleanMatch.team1 && cleanMatch.team2) onMatchClick(match);
+                      }}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -204,19 +242,6 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
   const hasSets = sets && sets.length > 0 && match.played;
   const activeSets = hasSets ? sets.filter((s: number[]) => s[0] > 0 || s[1] > 0) : [];
 
-  // Parse team name with optional group origin (§ separator)
-  const parseTeam = (name: string | null): { name: string; subtitle: string | null } => {
-    if (!name) return { name: 'TBD', subtitle: null };
-    if (name.includes('§')) {
-      const [teamName, origin] = name.split('§');
-      return { name: teamName, subtitle: origin };
-    }
-    return { name, subtitle: null };
-  };
-
-  const t1 = parseTeam(match.team1);
-  const t2 = parseTeam(match.team2);
-
   return (
     <div
       className={`bracket-match-el rounded-xl border border-white/10 overflow-hidden ${
@@ -226,14 +251,9 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
       onClick={onClick}
     >
       <div className={`flex items-center justify-between px-3 py-2 border-b border-white/5 gap-2 ${t1Class}`}>
-        <div className="flex-shrink-0 min-w-0">
-          <span className={`text-base block truncate ${match.team1 ? 'text-white' : 'text-slate-600 italic'}`}>
-            {t1.name}
-          </span>
-          {t1.subtitle && (
-            <span className="text-[10px] text-violet-400/70 block truncate">{t1.subtitle}</span>
-          )}
-        </div>
+        <span className={`text-base flex-shrink-0 truncate ${match.team1 ? 'text-white' : 'text-slate-600 italic'}`}>
+          {match.team1 || 'TBD'}
+        </span>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (
             <span key={i} className={`text-xs w-7 text-center font-medium ${
@@ -253,14 +273,9 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
         </div>
       </div>
       <div className={`flex items-center justify-between px-3 py-2 gap-2 ${t2Class}`}>
-        <div className="flex-shrink-0 min-w-0">
-          <span className={`text-base block truncate ${match.team2 ? 'text-white' : 'text-slate-600 italic'}`}>
-            {t2.name}
-          </span>
-          {t2.subtitle && (
-            <span className="text-[10px] text-violet-400/70 block truncate">{t2.subtitle}</span>
-          )}
-        </div>
+        <span className={`text-base flex-shrink-0 truncate ${match.team2 ? 'text-white' : 'text-slate-600 italic'}`}>
+          {match.team2 || 'TBD'}
+        </span>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (
             <span key={i} className={`text-xs w-7 text-center font-medium ${
