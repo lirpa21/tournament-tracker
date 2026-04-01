@@ -115,7 +115,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark]"
+                className="w-full max-w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark] box-border"
               />
             </div>
             <div>
