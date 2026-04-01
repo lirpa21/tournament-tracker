@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { LayoutGrid, Trophy, Users, Share2, Check, Link } from 'lucide-react';
+import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
 import Header from '@/components/Header';
 import GroupCard from '@/components/GroupCard';
 import KnockoutBracket from '@/components/KnockoutBracket';
@@ -199,6 +200,71 @@ export default function TournamentPage() {
   const progress = getGroupProgress();
   const hasKnockout = activeCategory.knockoutMatches.length > 0;
 
+  // Generate preview bracket for group_knockout when no real knockout yet
+  const previewBracket = (() => {
+    if (hasKnockout || activeCategory.format !== 'group_knockout') return null;
+    if (activeCategory.groups.length === 0) return null;
+
+    const numGroups = activeCategory.num_groups;
+    const groupNames = activeCategory.groups.map(g => g.name); // "Bảng A", "Bảng B"...
+
+    // Build qualified list with placeholders or real team names
+    const qualified: { team: string; groupIdx: number; rank: number }[] = [];
+
+    activeCategory.groups.forEach((group, gIdx) => {
+      const allPlayed = group.matches.length > 0 && group.matches.every(m => m.played);
+
+      if (allPlayed && group.teams.length >= 2) {
+        // Group completed - use real standings
+        const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
+        qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
+        qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
+      } else {
+        // Group not done - use placeholder
+        const label = groupNames[gIdx]?.replace('Bảng ', '') || String.fromCharCode(65 + gIdx);
+        qualified.push({ team: `Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
+        qualified.push({ team: `Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+      }
+    });
+
+    const { roundMatches } = generateKnockoutMatches(qualified, numGroups);
+
+    // Convert to Match[] for KnockoutBracket
+    const previewMatches: Match[] = roundMatches.map((m, i) => ({
+      id: `preview-${i}`,
+      tournament_id: '',
+      category_id: '',
+      group_id: null,
+      type: 'knockout' as const,
+      round_index: m.roundIndex,
+      match_index: m.matchIndex,
+      round_name: m.roundName,
+      team1: m.team1,
+      team2: m.team2,
+      score1: null, score2: null,
+      penalty1: null, penalty2: null,
+      sets: null, played: false, winner: null,
+    }));
+
+    // Third place preview
+    const thirdPlacePreview: Match | null = activeCategory.has_third_place ? {
+      id: 'preview-3rd',
+      tournament_id: '',
+      category_id: '',
+      group_id: null,
+      type: 'thirdplace' as const,
+      round_index: null,
+      match_index: 0,
+      round_name: 'Tranh Hạng 3',
+      team1: null, team2: null,
+      score1: null, score2: null,
+      penalty1: null, penalty2: null,
+      sets: null, played: false, winner: null,
+    } : null;
+
+    return { matches: previewMatches, thirdPlaceMatch: thirdPlacePreview };
+  })();
+
   return (
     <>
       <Header
@@ -367,31 +433,38 @@ export default function TournamentPage() {
               {/* Knockout Tab — not for league_only */}
               {(activeTab === 'knockout' || activeCategory.format === 'knockout_only') && activeCategory.format !== 'league_only' && (
                 <div>
-                  {!hasKnockout && activeCategory.format !== 'knockout_only' ? (
-                    <div className="flex flex-col items-center justify-center py-20">
-                      <div className="text-5xl mb-4">⏳</div>
-                      <h3 className="text-xl font-bold text-white mb-2">Chưa hoàn thành vòng bảng</h3>
-                      <p className="text-slate-400 mb-6">
-                        Hoàn thành tất cả trận đấu vòng bảng để mở vòng loại trực tiếp
-                      </p>
-                      <div className="w-80 h-3 bg-slate-800 rounded-full overflow-hidden mb-2">
-                        <div
-                          className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full transition-all duration-500"
-                          style={{ width: `${progress.percent}%` }}
-                        />
-                      </div>
-                      <span className="text-sm text-slate-500">
-                        {progress.played}/{progress.total} trận ({progress.percent}%)
-                      </span>
-                    </div>
-                  ) : (
+                  {hasKnockout ? (
                     <KnockoutBracket
                       matches={activeCategory.knockoutMatches}
                       thirdPlaceMatch={activeCategory.thirdPlaceMatch}
                       onMatchClick={handleMatchClick}
                       hasThirdPlace={activeCategory.has_third_place}
                     />
-                  )}
+                  ) : activeCategory.format === 'knockout_only' ? null : previewBracket ? (
+                    <div>
+                      {progress.percent < 100 && (
+                        <div className="flex items-center gap-3 mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                          <span className="text-amber-400 text-lg">⏳</span>
+                          <div className="flex-1">
+                            <p className="text-sm text-amber-300 font-medium">Đang thi đấu vòng bảng</p>
+                            <p className="text-xs text-slate-400 mt-0.5">{progress.played}/{progress.total} trận ({progress.percent}%) — Sơ đồ sẽ tự động cập nhật khi vòng bảng hoàn thành</p>
+                          </div>
+                          <div className="w-24 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+                              style={{ width: `${progress.percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <KnockoutBracket
+                        matches={previewBracket.matches}
+                        thirdPlaceMatch={previewBracket.thirdPlaceMatch}
+                        onMatchClick={() => {}}
+                        hasThirdPlace={activeCategory.has_third_place}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               )}
 
