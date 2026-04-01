@@ -287,15 +287,22 @@ export function generateKnockoutMatches(
 
   const allMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[] = [];
 
-  // First round: cross-match
+  // First round: adjacent-group cross-match
+  // Top half: first[0] vs second[1], first[2] vs second[3], ...
+  // Bottom half: first[1] vs second[0], first[3] vs second[2], ...
   const firstRound: { team1: string; team2: string; matchIndex: number }[] = [];
-  for (let i = 0; i < firstPlaces.length; i++) {
-    const opponent = secondPlaces[(numGroups - 1 - i) % secondPlaces.length];
-    firstRound.push({
-      team1: firstPlaces[i].team,
-      team2: opponent.team,
-      matchIndex: i,
-    });
+  let mIdx = 0;
+
+  // Top bracket: even group winners vs next group runners-up
+  for (let i = 0; i < firstPlaces.length; i += 2) {
+    if (i + 1 < secondPlaces.length) {
+      firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i + 1].team, matchIndex: mIdx++ });
+    }
+  }
+
+  // Bottom bracket: odd group winners vs previous group runners-up
+  for (let i = 1; i < firstPlaces.length; i += 2) {
+    firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i - 1].team, matchIndex: mIdx++ });
   }
 
   const firstName = getRoundName(firstRound.length);
