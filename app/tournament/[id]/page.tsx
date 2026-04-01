@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { LayoutGrid, Trophy, Users, Share2, Check, Link } from 'lucide-react';
+import { LayoutGrid, Trophy, Users, Share2, Check, Link, Settings } from 'lucide-react';
 import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
 import Header from '@/components/Header';
 import GroupCard from '@/components/GroupCard';
@@ -11,7 +11,7 @@ import MatchModal from '@/components/MatchModal';
 import ConfirmModal from '@/components/ConfirmModal';
 import TeamSetup from '@/components/TeamSetup';
 import ChampionModal from '@/components/ChampionModal';
-import CollaboratorManager from '@/components/CollaboratorManager';
+import TournamentSettingsModal from '@/components/TournamentSettingsModal';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
 import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
@@ -35,6 +35,7 @@ export default function TournamentPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [championOpen, setChampionOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Permissions
   const isOwner = !!(user && tournament && tournament.user_id === user.id);
@@ -290,20 +291,31 @@ export default function TournamentPage() {
               </span>
             )}
           </div>
-          <button
-            onClick={handleShare}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              shareStatus === 'copied'
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            {shareStatus === 'copied' ? (
-              <><Check className="w-4 h-4" /> Đã copy link!</>
-            ) : (
-              <><Share2 className="w-4 h-4" /> Chia sẻ</>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleShare}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                shareStatus === 'copied'
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              {shareStatus === 'copied' ? (
+                <><Check className="w-4 h-4" /> Đã copy link!</>
+              ) : (
+                <><Share2 className="w-4 h-4" /> Chia sẻ</>
+              )}
+            </button>
+            {isOwner && (
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
+              >
+                <Settings className="w-4 h-4" />
+                Cài đặt
+              </button>
             )}
-          </button>
+          </div>
         </div>
 
         {/* Tournament Info: Date & Location */}
@@ -479,16 +491,19 @@ export default function TournamentPage() {
             </>
           );
         })()}
-        {/* Collaborator Manager — outside category tabs */}
-        {isOwner && (
-          <div className="mt-6">
-            <CollaboratorManager
-              tournamentId={tournamentId}
-              isOwner={isOwner}
-            />
-          </div>
-        )}
       </main>
+
+      {/* Settings Modal */}
+      <TournamentSettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        tournamentId={tournamentId}
+        isOwner={isOwner}
+        currentName={tournament.name}
+        currentDate={tournament.start_date}
+        currentLocation={tournament.location}
+        onSaved={loadTournament}
+      />
 
       {/* Modals — for owners & collaborators */}
       {canEdit && (

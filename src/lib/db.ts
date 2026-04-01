@@ -561,6 +561,20 @@ export async function advanceKnockoutWinner(
 }
 
 /**
+ * Update tournament basic info (name, date, location)
+ */
+export async function updateTournamentInfo(
+  id: string,
+  updates: { name?: string; start_date?: string | null; location?: string | null }
+): Promise<void> {
+  const { error } = await supabase
+    .from('tournaments')
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/**
  * Delete a tournament
  */
 export async function deleteTournament(id: string): Promise<void> {
