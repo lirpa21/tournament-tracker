@@ -352,7 +352,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     ) : (
                       <div>
                         <label className="block text-sm font-medium text-slate-300 mb-2">Số bảng đấu</label>
-                        <div className="grid grid-cols-4 gap-2">
+                        <div className="grid grid-cols-5 gap-2">
                           {[2, 3, 4, 8, 16].map(n => (
                             <button
                               key={n}

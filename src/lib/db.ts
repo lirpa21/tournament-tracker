@@ -510,13 +510,13 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
     }
 
     // Collect 3rd-place for comparison (for 3-group format)
-    if (standings.length >= 3 && category.num_groups === 3) {
+    if (standings.length >= 3 && catGroups.length === 3) {
       thirdPlaceTeams.push({ team: standings[2].team, groupIdx: gIdx, standings: standings[2] });
     }
   }
 
   // For 3 groups: add best 2 third-place teams
-  if (category.num_groups === 3 && thirdPlaceTeams.length >= 2) {
+  if (catGroups.length === 3 && thirdPlaceTeams.length >= 2) {
     // Sort 3rd-place teams: pts desc → gd desc → pointsWon desc
     thirdPlaceTeams.sort((a, b) => {
       if (b.standings.pts !== a.standings.pts) return b.standings.pts - a.standings.pts;
@@ -531,7 +531,7 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
   }
 
   // Generate knockout matches
-  const { roundMatches } = generateKnockoutMatches(qualified, category.num_groups);
+  const { roundMatches } = generateKnockoutMatches(qualified, catGroups.length);
 
   const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => ({
     tournament_id: tournamentId,

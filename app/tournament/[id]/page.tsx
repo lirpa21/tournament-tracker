@@ -215,7 +215,7 @@ export default function TournamentPage() {
     if (hasKnockout || activeCategory.format !== 'group_knockout') return null;
     if (activeCategory.groups.length === 0) return null;
 
-    const numGroups = activeCategory.num_groups;
+    const numGroups = activeCategory.groups.length;
     const groupNames = activeCategory.groups.map(g => g.name); // "Bảng A", "Bảng B"...
 
     // Build qualified list with placeholders or real team names
