@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { LayoutGrid, Trophy, Users, Share2, Check, Link, Settings } from 'lucide-react';
 import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
@@ -12,6 +12,7 @@ import ConfirmModal from '@/components/ConfirmModal';
 import TeamSetup from '@/components/TeamSetup';
 import ChampionModal from '@/components/ChampionModal';
 import TournamentSettingsModal from '@/components/TournamentSettingsModal';
+import ExportMenu from '@/components/ExportMenu';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
 import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
@@ -37,6 +38,9 @@ export default function TournamentPage() {
   const [championOpen, setChampionOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Export refs
+  const contentRef = useRef<HTMLDivElement>(null);
 
   // Permissions
   const isOwner = !!(user && tournament && tournament.user_id === user.id);
@@ -397,7 +401,7 @@ export default function TournamentPage() {
             <>
 
               {activeCategory.format === 'group_knockout' && (
-                <nav className="flex gap-1 mb-6 border-b border-white/5 pb-px">
+                <nav className="flex items-center gap-1 mb-6 border-b border-white/5 pb-px">
                   <button
                     onClick={() => setActiveTab('groups')}
                     className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-all border-b-2 -mb-px ${
@@ -433,12 +437,30 @@ export default function TournamentPage() {
                     Thiết lập
                   </button>
                   )}
+                  {/* Export button — right aligned */}
+                  {activeTab !== 'setup' && (
+                    <div className="flex-1 flex justify-end border-b-2 border-transparent -mb-px py-1">
+                      <ExportMenu
+                        targetRef={contentRef}
+                        filename={`${tournament.name}-${activeCategory.name}-${activeTab === 'groups' ? 'vòng-bảng' : 'knockout'}`}
+                      />
+                    </div>
+                  )}
                 </nav>
               )}
 
               {/* Groups Tab — for group_knockout and league_only */}
               {(activeTab === 'groups' || activeCategory.format === 'league_only') && activeCategory.format !== 'knockout_only' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6">
+                <>
+                {activeCategory.format !== 'group_knockout' && (
+                  <div className="flex justify-end mb-4">
+                    <ExportMenu
+                      targetRef={contentRef}
+                      filename={`${tournament.name}-${activeCategory.name}-bảng-xếp-hạng`}
+                    />
+                  </div>
+                )}
+                <div ref={contentRef} className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6">
                   {activeCategory.groups.map(group => (
                     <GroupCard
                       key={group.id}
@@ -451,11 +473,12 @@ export default function TournamentPage() {
                     />
                   ))}
                 </div>
+                </>
               )}
 
               {/* Knockout Tab — not for league_only */}
               {(activeTab === 'knockout' || activeCategory.format === 'knockout_only') && activeCategory.format !== 'league_only' && (
-                <div>
+                <div ref={contentRef}>
                   {hasKnockout ? (() => {
                     // Enrich real knockout matches with group origin labels
                     let enrichedMatches = activeCategory.knockoutMatches;
