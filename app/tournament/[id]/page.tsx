@@ -219,8 +219,15 @@ export default function TournamentPage() {
       if (allPlayed && group.teams.length >= 2) {
         // Group completed - real team name § group origin label
         const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
-        qualified.push({ team: `${standings[0].team}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
-        qualified.push({ team: `${standings[1].team}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+        // Use rank_override for tie-resolved groups
+        const top2Tied = standings[0]?.tiedRank || standings[1]?.tiedRank;
+        if (top2Tied && group.rank_override?.length) {
+          qualified.push({ team: `${group.rank_override[0]}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
+          qualified.push({ team: `${group.rank_override[1]}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+        } else {
+          qualified.push({ team: `${standings[0].team}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
+          qualified.push({ team: `${standings[1].team}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+        }
       } else {
         // Group not done - empty name § label (shows TBD in card, label outside)
         qualified.push({ team: `§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
@@ -434,6 +441,8 @@ export default function TournamentPage() {
                       sportType={activeCategory.sport_type}
                       bestOf={activeCategory.best_of}
                       onMatchClick={handleMatchClick}
+                      isOwner={canEdit}
+                      onTieResolved={loadTournament}
                     />
                   ))}
                 </div>
@@ -454,8 +463,15 @@ export default function TournamentPage() {
                         const allPlayed = group.matches.length > 0 && group.matches.every(m => m.played);
                         if (allPlayed && group.teams.length >= 2) {
                           const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
-                          teamOrigin.set(standings[0].team, `Nhất bảng ${label}`);
-                          teamOrigin.set(standings[1].team, `Nhì bảng ${label}`);
+                          // Use rank_override if available (for tie-resolved groups)
+                          const top2Tied = standings[0]?.tiedRank || standings[1]?.tiedRank;
+                          if (top2Tied && group.rank_override?.length) {
+                            teamOrigin.set(group.rank_override[0], `Nhất bảng ${label}`);
+                            teamOrigin.set(group.rank_override[1], `Nhì bảng ${label}`);
+                          } else {
+                            teamOrigin.set(standings[0].team, `Nhất bảng ${label}`);
+                            teamOrigin.set(standings[1].team, `Nhì bảng ${label}`);
+                          }
                         }
                       });
 

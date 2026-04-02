@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { Tournament, Match, TournamentFull, GroupWithMatches, CategoryFull, SportType, TournamentFormat } from '@/types/tournament';
-import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandings } from './tournament-logic';
+import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandings, calcStandingsBySport } from './tournament-logic';
 
 // Types for category input
 export interface CategoryInput {
@@ -422,11 +422,30 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
 
   // Get qualified teams (top 2 from each group)
   const qualified: { team: string; groupIdx: number; rank: number }[] = [];
-  groupsWithMatches.forEach((group, gIdx) => {
-    const standings = calcStandings(group.teams, group.matches);
-    qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
-    qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
-  });
+  for (let gIdx = 0; gIdx < groupsWithMatches.length; gIdx++) {
+    const group = groupsWithMatches[gIdx];
+    const sportType = (category.sport_type || 'football') as SportType;
+    const standings = calcStandingsBySport(group.teams, group.matches, sportType);
+
+    // Check if top 2 have unresolved ties
+    const top2Tied = standings.length >= 2 &&
+      (standings[0].tiedRank || standings[1].tiedRank);
+
+    if (top2Tied) {
+      // Check for rank_override
+      const override = group.rank_override as string[] | null;
+      if (!override || override.length < 2) {
+        // Unresolved tie — block knockout generation
+        return false;
+      }
+      // Use override order
+      qualified.push({ team: override[0], groupIdx: gIdx, rank: 1 });
+      qualified.push({ team: override[1], groupIdx: gIdx, rank: 2 });
+    } else {
+      qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
+      qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
+    }
+  }
 
   // Generate knockout matches
   const { roundMatches } = generateKnockoutMatches(qualified, category.num_groups);
@@ -762,4 +781,15 @@ export async function checkIsCollaborator(tournamentId: string, userId: string):
     .eq('user_id', userId);
   if (error) return false;
   return (count || 0) > 0;
+}
+
+/**
+ * Save manual rank override for a group (when teams are tied)
+ */
+export async function saveRankOverride(groupId: string, orderedTeams: string[]): Promise<void> {
+  const { error } = await supabase
+    .from('groups')
+    .update({ rank_override: orderedTeams })
+    .eq('id', groupId);
+  if (error) throw new Error(error.message);
 }

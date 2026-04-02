@@ -36,6 +36,7 @@ export interface Group {
   name: string;
   teams: string[];
   sort_order: number;
+  rank_override?: string[] | null;
 }
 
 export interface Match {

@@ -1,17 +1,20 @@
 'use client';
 
 import { GroupWithMatches, Match, SportType } from '@/types/tournament';
-import { parseSets } from '@/lib/tournament-logic';
+import { parseSets, calcStandingsBySport } from '@/lib/tournament-logic';
 import StandingsTable from './StandingsTable';
+import TieResolver from './TieResolver';
 
 interface GroupCardProps {
   group: GroupWithMatches;
   sportType?: SportType;
   bestOf?: number;
   onMatchClick: (match: Match) => void;
+  isOwner?: boolean;
+  onTieResolved?: () => void;
 }
 
-export default function GroupCard({ group, sportType = 'football', bestOf = 3, onMatchClick }: GroupCardProps) {
+export default function GroupCard({ group, sportType = 'football', bestOf = 3, onMatchClick, isOwner = false, onTieResolved }: GroupCardProps) {
   const totalMatches = group.matches.length;
   const playedMatches = group.matches.filter(m => m.played).length;
   const isComplete = playedMatches === totalMatches;
@@ -67,6 +70,27 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
 
       {/* Standings Table */}
       <StandingsTable teams={group.teams} matches={group.matches} sportType={sportType} bestOf={bestOf} />
+
+      {/* Tie Resolver — show when group is complete and has ties in top 2 */}
+      {(() => {
+        if (!isComplete) return null;
+        const standings = calcStandingsBySport(group.teams, group.matches, sportType);
+        // Find tied teams in qualifying positions (top 2)
+        const tiedTeams = standings.filter(s => s.tiedRank).map(s => s.team);
+        if (tiedTeams.length < 2) return null;
+        return (
+          <div className="px-5 pb-2">
+            <TieResolver
+              groupId={group.id}
+              groupName={group.name}
+              tiedTeams={tiedTeams}
+              existingOverride={group.rank_override}
+              onResolved={onTieResolved || (() => {})}
+              isOwner={isOwner}
+            />
+          </div>
+        );
+      })()}
 
       {/* Match List */}
       <div className="px-5 py-4 border-t border-white/5">
