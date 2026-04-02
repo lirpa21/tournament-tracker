@@ -108,12 +108,14 @@ export default function TournamentSettingsModal({
               {/* Date */}
               <div>
                 <label className="text-sm text-slate-400 mb-1.5 block">📅 Thời gian</label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                  className="w-full max-w-full px-4 py-2.5 bg-slate-800/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark] box-border"
-                />
+                <div className="overflow-hidden rounded-xl">
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={e => setStartDate(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-800/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark] box-border appearance-none"
+                  />
+                </div>
               </div>
 
               {/* Location */}
