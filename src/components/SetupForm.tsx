@@ -111,12 +111,14 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">📅 Thời gian</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={e => setStartDate(e.target.value)}
-                className="w-full max-w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark] box-border"
-              />
+              <div className="overflow-hidden rounded-xl">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={e => setStartDate(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all [color-scheme:dark] box-border appearance-none"
+                />
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">📍 Địa điểm</label>
