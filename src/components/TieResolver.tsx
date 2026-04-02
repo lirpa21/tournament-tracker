@@ -21,9 +21,13 @@ export default function TieResolver({
   onResolved,
   isOwner,
 }: TieResolverProps) {
-  const [order, setOrder] = useState<string[]>(existingOverride?.length ? existingOverride : tiedTeams);
+  // Validate override matches current tied teams (safety against stale data)
+  const isOverrideValid = existingOverride?.length === tiedTeams.length &&
+    [...existingOverride].sort().every((t, i) => [...tiedTeams].sort()[i] === t);
+
+  const [order, setOrder] = useState<string[]>(isOverrideValid && existingOverride ? existingOverride : tiedTeams);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(!!existingOverride?.length);
+  const [saved, setSaved] = useState(!!isOverrideValid);
 
   const moveUp = (idx: number) => {
     if (idx === 0) return;

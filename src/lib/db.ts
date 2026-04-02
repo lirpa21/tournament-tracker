@@ -376,6 +376,67 @@ export async function saveMatchResult(
     .eq('id', matchId);
 
   if (error) throw new Error(error.message);
+
+  // Auto-clear stale rank_override for group matches
+  // First get the match to find its group
+  const { data: match } = await supabase
+    .from('matches')
+    .select('group_id, category_id')
+    .eq('id', matchId)
+    .single();
+
+  if (match?.group_id) {
+    await clearStaleRankOverride(match.group_id, match.category_id);
+  }
+}
+
+/**
+ * Clear rank_override if tied teams have changed (after a match result update)
+ */
+async function clearStaleRankOverride(groupId: string, categoryId: string | null): Promise<void> {
+  // Load group
+  const { data: group } = await supabase
+    .from('groups')
+    .select('*')
+    .eq('id', groupId)
+    .single();
+
+  if (!group || !group.rank_override) return;
+
+  // Load category for sport type
+  let sportType: SportType = 'racket';
+  if (categoryId) {
+    const { data: cat } = await supabase
+      .from('categories')
+      .select('sport_type')
+      .eq('id', categoryId)
+      .single();
+    if (cat) sportType = (cat.sport_type || 'racket') as SportType;
+  }
+
+  // Load group matches
+  const { data: matches } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('group_id', groupId);
+
+  if (!matches) return;
+
+  // Calc current tied teams
+  const standings = calcStandingsBySport(group.teams, matches as Match[], sportType);
+  const currentTied = standings.filter(s => s.tiedRank).map(s => s.team).sort();
+  const overrideTeams = [...(group.rank_override as string[])].sort();
+
+  // If tied teams changed → clear override
+  const sameTeams = currentTied.length === overrideTeams.length &&
+    currentTied.every((t, i) => t === overrideTeams[i]);
+
+  if (!sameTeams) {
+    await supabase
+      .from('groups')
+      .update({ rank_override: null })
+      .eq('id', groupId);
+  }
 }
 
 /**
