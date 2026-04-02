@@ -99,7 +99,7 @@ export function calcStandings(teams: string[], matches: Match[]): Standings[] {
 
 /**
  * Calculate group standings for RACKET sports (pickleball, badminton, table tennis)
- * Points: Win = 2, Loss = 1, No draws
+ * Points: Win = 1, Loss = 0, No draws
  * Columns: TR, T, B, ST (sets thắng), SB (sets bại), HS (hiệu số séc), Đ
  */
 export function calcStandingsRacket(teams: string[], matches: Match[]): Standings[] {
@@ -143,11 +143,11 @@ export function calcStandingsRacket(teams: string[], matches: Match[]): Standing
 
     // Determine winner (racket: always has a winner)
     if (m.winner === m.team1) {
-      s1.won++; s1.pts += 2;
-      s2.lost++; s2.pts += 1;
+      s1.won++; s1.pts += 1;
+      s2.lost++;
     } else if (m.winner === m.team2) {
-      s2.won++; s2.pts += 2;
-      s1.lost++; s1.pts += 1;
+      s2.won++; s2.pts += 1;
+      s1.lost++;
     }
   });
 
