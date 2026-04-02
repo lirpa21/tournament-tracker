@@ -433,7 +433,7 @@ export default function TournamentPage() {
 
               {/* Groups Tab — for group_knockout and league_only */}
               {(activeTab === 'groups' || activeCategory.format === 'league_only') && activeCategory.format !== 'knockout_only' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6">
                   {activeCategory.groups.map(group => (
                     <GroupCard
                       key={group.id}
