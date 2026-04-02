@@ -496,7 +496,11 @@ export default function TournamentPage() {
                     />
                   </div>
                 )}
-                <div ref={contentRef} className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6">
+                <div ref={contentRef} className={`grid grid-cols-1 gap-6 ${
+                  activeCategory.groups.length === 3
+                    ? 'md:grid-cols-3'
+                    : 'md:grid-cols-2 2xl:grid-cols-4'
+                }`}>
                   {activeCategory.groups.map(group => (
                     <GroupCard
                       key={group.id}
