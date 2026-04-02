@@ -26,8 +26,8 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
       const ptsDiff = (s.pointsWon || 0) - (s.pointsLost || 0);
       const ptsDiffStr = `${ptsDiff > 0 ? '+' : ''}${ptsDiff}`;
       if (isBO1) {
-        // BO1: skip ST, SB, HS (redundant with T, B)
-        return [String(s.played), String(s.won), String(s.lost), String(s.pointsWon || 0), String(s.pointsLost || 0), ptsDiffStr];
+        // BO1: skip ST, SB, HS (redundant with T, B) but keep Đ (points)
+        return [String(s.played), String(s.won), String(s.lost), String(s.pointsWon || 0), String(s.pointsLost || 0), ptsDiffStr, String(s.pts)];
       }
       return [String(s.played), String(s.won), String(s.lost), String(s.setsWon || 0), String(s.setsLost || 0), gdStr, String(s.pointsWon || 0), String(s.pointsLost || 0), ptsDiffStr];
     }
@@ -81,7 +81,7 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
 
   const changes = changesRef.current;
   const statHeaders = isRacket
-    ? (isBO1 ? ['TR', 'T', 'B', 'ĐT', 'ĐB', 'HSĐ'] : ['TR', 'T', 'B', 'ST', 'SB', 'HS', 'ĐT', 'ĐB', 'HSĐ'])
+    ? (isBO1 ? ['TR', 'T', 'B', 'ĐT', 'ĐB', 'HSĐ', 'Đ'] : ['TR', 'T', 'B', 'ST', 'SB', 'HS', 'ĐT', 'ĐB', 'HSĐ'])
     : ['TR', 'T', 'H', 'B', 'BT', 'BB', 'HS', 'Đ'];
 
   const cellPx = isRacket ? 'px-1.5' : 'px-3';
@@ -159,7 +159,7 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
               {/* Stat cells */}
               {vals.map((val, ci) => {
                 const cellChange = change?.cellChanges?.[ci];
-                const isPrimary = isRacket ? ci === 1 : ci === vals.length - 1; // Racket: T column, Football: Đ column
+                const isPrimary = isRacket ? (ci === 1 || ci === vals.length - 1) : ci === vals.length - 1; // Racket: T + Đ columns, Football: Đ column
                 const delay = cellChange ? ci * 0.08 : 0;
 
                 return (
