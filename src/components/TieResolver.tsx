@@ -131,24 +131,32 @@ export default function TieResolver({
         ))}
       </div>
 
-      {/* Save button */}
-      <button
-        onClick={handleSave}
-        disabled={saving || saved}
-        className={`w-full mt-3 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-          saved
-            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 cursor-default'
-            : 'bg-violet-600 text-white hover:bg-violet-500 shadow-lg shadow-violet-500/20'
-        }`}
-      >
-        {saving ? (
-          <>Đang lưu...</>
-        ) : saved ? (
-          <><Check className="w-4 h-4" /> Đã xác nhận thứ hạng</>
-        ) : (
-          <><Check className="w-4 h-4" /> Xác nhận thứ hạng</>
-        )}
-      </button>
+      {/* Action buttons */}
+      {saved ? (
+        <div className="flex items-center gap-2 mt-3">
+          <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+            <Check className="w-4 h-4" /> Đã xác nhận thứ hạng
+          </div>
+          <button
+            onClick={() => setSaved(false)}
+            className="px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-white/10 border border-white/10 transition-all"
+          >
+            ✏️ Sửa
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-violet-600 text-white hover:bg-violet-500 shadow-lg shadow-violet-500/20 transition-all"
+        >
+          {saving ? (
+            <>Đang lưu...</>
+          ) : (
+            <><Check className="w-4 h-4" /> Xác nhận thứ hạng</>
+          )}
+        </button>
+      )}
     </div>
   );
 }
