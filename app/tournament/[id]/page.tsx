@@ -17,6 +17,7 @@ import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnocko
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';
+import { useRealtimeTournament } from '@/hooks/useRealtimeTournament';
 
 export default function TournamentPage() {
   const router = useRouter();
@@ -62,6 +63,9 @@ export default function TournamentPage() {
     loadTournament();
   }, [loadTournament]);
 
+  // Realtime: auto-reload when other users change matches/groups
+  const { suppressEcho } = useRealtimeTournament(tournamentId, loadTournament, user?.id);
+
   // Check collaborator status
   useEffect(() => {
     if (user && tournamentId && !isOwner) {
@@ -106,6 +110,7 @@ export default function TournamentPage() {
         }
       }
 
+      suppressEcho(); // Prevent realtime echo from reloading
       await saveMatchResult(selectedMatch.id, score1, score2, penalty1, penalty2, matchWinner, sets);
 
       if (selectedMatch.type === 'knockout' && matchWinner && selectedMatch.round_index !== null) {
