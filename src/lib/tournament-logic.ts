@@ -314,25 +314,45 @@ export function generateKnockoutMatches(
 } {
   const firstPlaces = qualifiedTeams.filter(q => q.rank === 1);
   const secondPlaces = qualifiedTeams.filter(q => q.rank === 2);
+  const thirdPlaces = qualifiedTeams.filter(q => q.rank === 3);
 
   const allMatches: { roundIndex: number; roundName: string; team1: string | null; team2: string | null; matchIndex: number }[] = [];
 
-  // First round: adjacent-group cross-match
-  // Top half: first[0] vs second[1], first[2] vs second[3], ...
-  // Bottom half: first[1] vs second[0], first[3] vs second[2], ...
-  const firstRound: { team1: string; team2: string; matchIndex: number }[] = [];
-  let mIdx = 0;
+  let firstRound: { team1: string; team2: string; matchIndex: number }[] = [];
 
-  // Top bracket: even group winners vs next group runners-up
-  for (let i = 0; i < firstPlaces.length; i += 2) {
-    if (i + 1 < secondPlaces.length) {
-      firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i + 1].team, matchIndex: mIdx++ });
+  if (numGroups === 3) {
+    // 3 groups: 6 top-2 + 2 best 3rd = 8 teams → Quarter-finals
+    // Seeding: A1 vs 3rd(lower), B1 vs C2, C1 vs B2, A2 vs 3rd(higher)
+    const a1 = firstPlaces.find(q => q.groupIdx === 0);
+    const b1 = firstPlaces.find(q => q.groupIdx === 1);
+    const c1 = firstPlaces.find(q => q.groupIdx === 2);
+    const a2 = secondPlaces.find(q => q.groupIdx === 0);
+    const b2 = secondPlaces.find(q => q.groupIdx === 1);
+    const c2 = secondPlaces.find(q => q.groupIdx === 2);
+    const t3_0 = thirdPlaces[0]; // better 3rd
+    const t3_1 = thirdPlaces[1]; // worse 3rd
+
+    firstRound = [
+      { team1: a1?.team || '?', team2: t3_1?.team || '?', matchIndex: 0 },
+      { team1: b1?.team || '?', team2: c2?.team || '?', matchIndex: 1 },
+      { team1: c1?.team || '?', team2: b2?.team || '?', matchIndex: 2 },
+      { team1: a2?.team || '?', team2: t3_0?.team || '?', matchIndex: 3 },
+    ];
+  } else {
+    // Standard even groups: cross-match adjacent groups
+    let mIdx = 0;
+
+    // Top bracket: even group winners vs next group runners-up
+    for (let i = 0; i < firstPlaces.length; i += 2) {
+      if (i + 1 < secondPlaces.length) {
+        firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i + 1].team, matchIndex: mIdx++ });
+      }
     }
-  }
 
-  // Bottom bracket: odd group winners vs previous group runners-up
-  for (let i = 1; i < firstPlaces.length; i += 2) {
-    firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i - 1].team, matchIndex: mIdx++ });
+    // Bottom bracket: odd group winners vs previous group runners-up
+    for (let i = 1; i < firstPlaces.length; i += 2) {
+      firstRound.push({ team1: firstPlaces[i].team, team2: secondPlaces[i - 1].team, matchIndex: mIdx++ });
+    }
   }
 
   const firstName = getRoundName(firstRound.length);

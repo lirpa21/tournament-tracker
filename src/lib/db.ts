@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { Tournament, Match, TournamentFull, GroupWithMatches, CategoryFull, SportType, TournamentFormat } from '@/types/tournament';
+import { Tournament, Match, TournamentFull, GroupWithMatches, CategoryFull, SportType, TournamentFormat, Standings } from '@/types/tournament';
 import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandings, calcStandingsBySport } from './tournament-logic';
 
 // Types for category input
@@ -483,6 +483,8 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
 
   // Get qualified teams (top 2 from each group)
   const qualified: { team: string; groupIdx: number; rank: number }[] = [];
+  const thirdPlaceTeams: { team: string; groupIdx: number; standings: Standings }[] = [];
+
   for (let gIdx = 0; gIdx < groupsWithMatches.length; gIdx++) {
     const group = groupsWithMatches[gIdx];
     const sportType = (category.sport_type || 'football') as SportType;
@@ -506,6 +508,26 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
       qualified.push({ team: standings[0].team, groupIdx: gIdx, rank: 1 });
       qualified.push({ team: standings[1].team, groupIdx: gIdx, rank: 2 });
     }
+
+    // Collect 3rd-place for comparison (for 3-group format)
+    if (standings.length >= 3 && category.num_groups === 3) {
+      thirdPlaceTeams.push({ team: standings[2].team, groupIdx: gIdx, standings: standings[2] });
+    }
+  }
+
+  // For 3 groups: add best 2 third-place teams
+  if (category.num_groups === 3 && thirdPlaceTeams.length >= 2) {
+    // Sort 3rd-place teams: pts desc → gd desc → pointsWon desc
+    thirdPlaceTeams.sort((a, b) => {
+      if (b.standings.pts !== a.standings.pts) return b.standings.pts - a.standings.pts;
+      if (b.standings.gd !== a.standings.gd) return b.standings.gd - a.standings.gd;
+      const aPtsDiff = (a.standings.pointsWon || 0) - (a.standings.pointsLost || 0);
+      const bPtsDiff = (b.standings.pointsWon || 0) - (b.standings.pointsLost || 0);
+      return bPtsDiff - aPtsDiff;
+    });
+    // Take best 2
+    qualified.push({ team: thirdPlaceTeams[0].team, groupIdx: thirdPlaceTeams[0].groupIdx, rank: 3 });
+    qualified.push({ team: thirdPlaceTeams[1].team, groupIdx: thirdPlaceTeams[1].groupIdx, rank: 3 });
   }
 
   // Generate knockout matches

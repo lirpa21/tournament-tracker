@@ -220,6 +220,7 @@ export default function TournamentPage() {
 
     // Build qualified list with placeholders or real team names
     const qualified: { team: string; groupIdx: number; rank: number }[] = [];
+    const thirdPlaceCandidates: { team: string; groupIdx: number; label: string; standings: { pts: number; gd: number; pointsWon?: number; pointsLost?: number } }[] = [];
 
     activeCategory.groups.forEach((group, gIdx) => {
       const allPlayed = group.matches.length > 0 && group.matches.every(m => m.played);
@@ -237,12 +238,47 @@ export default function TournamentPage() {
           qualified.push({ team: `${standings[0].team}§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
           qualified.push({ team: `${standings[1].team}§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
         }
+        // Collect 3rd for comparison
+        if (numGroups === 3 && standings.length >= 3) {
+          thirdPlaceCandidates.push({
+            team: standings[2].team,
+            groupIdx: gIdx,
+            label,
+            standings: { pts: standings[2].pts, gd: standings[2].gd, pointsWon: standings[2].pointsWon, pointsLost: standings[2].pointsLost },
+          });
+        }
       } else {
         // Group not done - empty name § label (shows TBD in card, label outside)
         qualified.push({ team: `§Nhất bảng ${label}`, groupIdx: gIdx, rank: 1 });
         qualified.push({ team: `§Nhì bảng ${label}`, groupIdx: gIdx, rank: 2 });
+        if (numGroups === 3) {
+          thirdPlaceCandidates.push({
+            team: '',
+            groupIdx: gIdx,
+            label,
+            standings: { pts: 0, gd: 0 },
+          });
+        }
       }
     });
+
+    // For 3 groups: add best 2 third-place teams
+    if (numGroups === 3) {
+      // Sort by pts → gd → point diff
+      thirdPlaceCandidates.sort((a, b) => {
+        if (b.standings.pts !== a.standings.pts) return b.standings.pts - a.standings.pts;
+        if (b.standings.gd !== a.standings.gd) return b.standings.gd - a.standings.gd;
+        const aPtsDiff = (a.standings.pointsWon || 0) - (a.standings.pointsLost || 0);
+        const bPtsDiff = (b.standings.pointsWon || 0) - (b.standings.pointsLost || 0);
+        return bPtsDiff - aPtsDiff;
+      });
+      // Best 2
+      for (let i = 0; i < 2 && i < thirdPlaceCandidates.length; i++) {
+        const c = thirdPlaceCandidates[i];
+        const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
+        qualified.push({ team: teamLabel, groupIdx: c.groupIdx, rank: 3 });
+      }
+    }
 
     const { roundMatches } = generateKnockoutMatches(qualified, numGroups);
 
