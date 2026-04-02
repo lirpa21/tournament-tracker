@@ -33,16 +33,46 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
   const numRounds = totalTeams - 1;
   const half = totalTeams / 2;
 
-  // Fix first team, rotate the rest
+  // Generate matches by round (temporary round numbers)
+  const roundMatches = new Map<number, { team1: string; team2: string }[]>();
   for (let round = 0; round < numRounds; round++) {
+    const rm: { team1: string; team2: string }[] = [];
     for (let i = 0; i < half; i++) {
       const home = i === 0 ? list[0] : list[((round + i - 1) % (totalTeams - 1)) + 1];
       const away = list[((round + (totalTeams - 1) - i - 1) % (totalTeams - 1)) + 1];
-      // Skip BYE matches
       if (home === '__BYE__' || away === '__BYE__') continue;
-      matches.push({ team1: home, team2: away, round: round + 1 });
+      rm.push({ team1: home, team2: away });
+    }
+    roundMatches.set(round, rm);
+  }
+
+  // Reorder rounds so team[0] faces opponents in original team list order
+  // Find which round has team[0] vs each opponent
+  const firstTeam = teams[0];
+  const opponents = (hasBye ? [...teams.slice(1), '__BYE__'] : teams.slice(1));
+  const roundOrder: number[] = [];
+
+  for (const opp of opponents) {
+    for (const [roundIdx, rm] of roundMatches) {
+      if (roundOrder.includes(roundIdx)) continue;
+      const hasMatch = rm.some(m =>
+        (m.team1 === firstTeam && m.team2 === opp) ||
+        (m.team2 === firstTeam && m.team1 === opp)
+      );
+      if (hasMatch) {
+        roundOrder.push(roundIdx);
+        break;
+      }
     }
   }
+
+  // Assign new round numbers (1-indexed)
+  roundOrder.forEach((origRound, newIdx) => {
+    const rm = roundMatches.get(origRound)!;
+    rm.forEach(m => {
+      matches.push({ team1: m.team1, team2: m.team2, round: newIdx + 1 });
+    });
+  });
 
   return matches;
 }
