@@ -322,22 +322,44 @@ export function generateKnockoutMatches(
 
   if (numGroups === 3) {
     // 3 groups: 6 top-2 + 2 best 3rd = 8 teams → Quarter-finals
-    // Seeding: A1 vs 3rd(lower), B1 vs C2, C1 vs B2, A2 vs 3rd(higher)
-    const a1 = firstPlaces.find(q => q.groupIdx === 0);
-    const b1 = firstPlaces.find(q => q.groupIdx === 1);
-    const c1 = firstPlaces.find(q => q.groupIdx === 2);
-    const a2 = secondPlaces.find(q => q.groupIdx === 0);
-    const b2 = secondPlaces.find(q => q.groupIdx === 1);
-    const c2 = secondPlaces.find(q => q.groupIdx === 2);
-    const t3_0 = thirdPlaces[0]; // better 3rd
-    const t3_1 = thirdPlaces[1]; // worse 3rd
+    // Dynamic seeding to AVOID same-group rematches in QF
+    const g = (rank: number, gIdx: number) => qualifiedTeams.find(q => q.rank === rank && q.groupIdx === gIdx);
+    const t3Groups = thirdPlaces.map(t => t.groupIdx);
+    const hasA3 = t3Groups.includes(0);
+    const hasB3 = t3Groups.includes(1);
+    const hasC3 = t3Groups.includes(2);
 
-    firstRound = [
-      { team1: a1?.team || '?', team2: t3_1?.team || '?', matchIndex: 0 },
-      { team1: b1?.team || '?', team2: c2?.team || '?', matchIndex: 1 },
-      { team1: c1?.team || '?', team2: b2?.team || '?', matchIndex: 2 },
-      { team1: a2?.team || '?', team2: t3_0?.team || '?', matchIndex: 3 },
-    ];
+    if (!hasA3) {
+      // Case: 3rds from B and C (no A3) — safest, A teams avoid B/C 3rds
+      const b3 = thirdPlaces.find(t => t.groupIdx === 1);
+      const c3 = thirdPlaces.find(t => t.groupIdx === 2);
+      firstRound = [
+        { team1: g(1,0)?.team || '?', team2: c3?.team || '?', matchIndex: 0 }, // A1 vs C3
+        { team1: g(1,1)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // B1 vs C2
+        { team1: g(1,2)?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 2 }, // C1 vs B2
+        { team1: g(2,0)?.team || '?', team2: b3?.team || '?', matchIndex: 3 }, // A2 vs B3
+      ];
+    } else if (!hasB3) {
+      // Case: 3rds from A and C (no B3) — restructure so A3 avoids A teams
+      const a3 = thirdPlaces.find(t => t.groupIdx === 0);
+      const c3 = thirdPlaces.find(t => t.groupIdx === 2);
+      firstRound = [
+        { team1: g(1,1)?.team || '?', team2: c3?.team || '?', matchIndex: 0 }, // B1 vs C3
+        { team1: g(1,2)?.team || '?', team2: a3?.team || '?', matchIndex: 1 }, // C1 vs A3
+        { team1: g(1,0)?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 2 }, // A1 vs B2
+        { team1: g(2,2)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 3 }, // C2 vs A2
+      ];
+    } else {
+      // Case: 3rds from A and B (no C3) — restructure so A3/B3 avoid own groups
+      const a3 = thirdPlaces.find(t => t.groupIdx === 0);
+      const b3 = thirdPlaces.find(t => t.groupIdx === 1);
+      firstRound = [
+        { team1: g(1,2)?.team || '?', team2: b3?.team || '?', matchIndex: 0 }, // C1 vs B3
+        { team1: g(1,0)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // A1 vs C2
+        { team1: g(1,1)?.team || '?', team2: a3?.team || '?', matchIndex: 2 }, // B1 vs A3
+        { team1: g(2,1)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 3 }, // B2 vs A2
+      ];
+    }
   } else {
     // Standard even groups: cross-match adjacent groups
     let mIdx = 0;
