@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Zap, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 
 import { SportType, TournamentFormat } from '@/types/tournament';
@@ -47,12 +47,34 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
   };
 
   const addCategory = () => {
+    const newIdx = categories.length;
     setCategories(prev => [
       ...prev,
-      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'football', bestOf: prev[0]?.bestOf || 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
     ]);
-    setExpandedCat(categories.length);
+    setExpandedCat(newIdx);
+    newCatRef.current = newIdx;
   };
+
+  const newCatRef = useRef<number | null>(null);
+  const catCardRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+
+  useEffect(() => {
+    if (newCatRef.current !== null) {
+      const idx = newCatRef.current;
+      newCatRef.current = null;
+      // Wait for render, then scroll & focus
+      requestAnimationFrame(() => {
+        const el = catCardRefs.current.get(idx);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Focus the name input
+          const input = el.querySelector<HTMLInputElement>('input[type="text"]');
+          if (input) setTimeout(() => input.focus(), 400);
+        }
+      });
+    }
+  }, [categories.length]);
 
   const removeCategory = (index: number) => {
     if (categories.length <= 1) return;
@@ -138,7 +160,8 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
             return (
               <div
                 key={catIdx}
-                className="bg-slate-800/50 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm transition-all"
+                ref={el => { if (el) catCardRefs.current.set(catIdx, el); }}
+                className={`bg-slate-800/50 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm transition-all ${catIdx === categories.length - 1 && catCardRefs.current.size > 1 ? 'animate-slideUp' : ''}`}
               >
                 {/* Category Header */}
                 <div

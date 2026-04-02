@@ -119,6 +119,18 @@
 .animate-slideInLeft { animation: slideInLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .animate-slideInRight { animation: slideInRight 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-slideUp { animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
 /* Scrollbar Styling */
 ::-webkit-scrollbar {
   width: 6px;
