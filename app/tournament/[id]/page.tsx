@@ -283,7 +283,7 @@ export default function TournamentPage() {
         isAdmin={isAdminUser}
       />
 
-      <main className="max-w-[1200px] mx-auto px-6 py-6">
+      <main className="max-w-[1000px] mx-auto px-6 py-6">
         {/* Tournament Title + Share */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
