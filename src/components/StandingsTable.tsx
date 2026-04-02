@@ -109,10 +109,11 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
           const change = changes.get(s.team);
           const vals = getVals(s);
 
-          // Compute display rank: tied teams share the same rank number
+          // Compute display rank: tied teams with same pts share the same rank number
           let displayRank = idx + 1;
-          if (s.tiedRank && idx > 0 && standings[idx - 1].tiedRank) {
-            let k = idx - 1;
+          if (s.tiedRank && idx > 0 && standings[idx - 1].tiedRank && standings[idx - 1].pts === s.pts) {
+            // Walk back to find the first team in this tied group (same pts)
+            let k = idx;
             while (k > 0 && standings[k - 1].tiedRank && standings[k - 1].pts === s.pts) k--;
             displayRank = k + 1;
           }
