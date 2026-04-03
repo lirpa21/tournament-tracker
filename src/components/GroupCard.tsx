@@ -128,7 +128,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                     <span className={`flex-1 text-sm text-right truncate ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
                       {match.team1}
                     </span>
-                    <span className={`px-4 py-1.5 rounded-lg text-sm font-bold min-w-[60px] text-center transition-all ${
+                    <span className={`px-3 py-1.5 rounded-lg text-sm font-bold w-[72px] shrink-0 text-center transition-all ${
                       match.played
                         ? 'bg-violet-500/10 text-violet-300 border border-violet-500/20'
                         : 'bg-white/5 text-slate-500'
