@@ -500,7 +500,7 @@ export default function TournamentPage() {
                 )}
                 <div ref={contentRef} className={`grid grid-cols-1 gap-6 ${
                   activeCategory.groups.length === 3
-                    ? 'md:grid-cols-3'
+                    ? 'md:grid-cols-2 xl:grid-cols-3'
                     : 'md:grid-cols-2 2xl:grid-cols-4'
                 }`}>
                   {activeCategory.groups.map(group => (
