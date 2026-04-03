@@ -498,11 +498,10 @@ export default function TournamentPage() {
                     />
                   </div>
                 )}
-                <div ref={contentRef} className={`grid grid-cols-1 gap-6 ${
-                  activeCategory.groups.length === 3
-                    ? 'md:grid-cols-2 xl:grid-cols-3'
-                    : 'md:grid-cols-2 2xl:grid-cols-4'
-                }`}>
+                <div ref={contentRef}
+                  className="grid gap-6 justify-center"
+                  style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 500px))' }}
+                >
                   {activeCategory.groups.map(group => (
                     <GroupCard
                       key={group.id}

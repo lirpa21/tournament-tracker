@@ -50,7 +50,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
   };
 
   return (
-    <div className="max-w-[500px] w-full mx-auto bg-slate-800/40 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm hover:border-white/10 transition-colors">
+    <div className="max-w-[500px] w-full bg-slate-800/40 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm hover:border-white/10 transition-colors">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
         <div className="flex items-center gap-3">
