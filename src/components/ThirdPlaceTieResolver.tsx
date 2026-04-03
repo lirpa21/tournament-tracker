@@ -70,7 +70,7 @@ export default function ThirdPlaceTieResolver({
   }
 
   return (
-    <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
+    <div className="max-w-lg p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
         <AlertTriangle className="w-5 h-5 text-amber-400" />
