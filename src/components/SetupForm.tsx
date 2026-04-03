@@ -38,7 +38,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
   const [startDate, setStartDate] = useState('');
   const [location, setLocation] = useState('');
   const [categories, setCategories] = useState<CategoryData[]>([
-    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 1, numGroups: 4, numTeams: 8, hasThirdPlace: false },
   ]);
   const [expandedCat, setExpandedCat] = useState(0);
 
@@ -50,7 +50,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
     const newIdx = categories.length;
     setCategories(prev => [
       ...prev,
-      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 3, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 1, numGroups: 4, numTeams: 8, hasThirdPlace: false },
     ]);
     setExpandedCat(newIdx);
     newCatRef.current = newIdx;
