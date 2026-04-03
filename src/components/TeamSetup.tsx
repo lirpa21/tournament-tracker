@@ -373,11 +373,12 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
             qfMatchups.push({ team1: `Nhất bảng ${letters[1]}`, team2: `Nhì bảng ${letters[0]}` });
           } else if (numGroups === 3) {
             // 3 groups: top 2 + best 2 third = 8 teams → QF
-            // Default preview (actual seeding adapts to avoid same-group rematches)
-            qfMatchups.push({ team1: `Nhất ${letters[0]}`, team2: `3rd bảng ${letters[2]}` });
-            qfMatchups.push({ team1: `Nhất ${letters[1]}`, team2: `Nhì ${letters[2]}` });
-            qfMatchups.push({ team1: `Nhất ${letters[2]}`, team2: `Nhì ${letters[1]}` });
-            qfMatchups.push({ team1: `Nhì ${letters[0]}`, team2: `3rd bảng ${letters[1]}` });
+            // Preview: default case (B3,C3 qualify) — actual seeding adapts dynamically
+            // Constraints: no same-group, no 2nd-vs-2nd
+            qfMatchups.push({ team1: `Nhất ${letters[0]}`, team2: `3rd bảng ${letters[2]}` });   // 1st vs 3rd
+            qfMatchups.push({ team1: `Nhất ${letters[1]}`, team2: `Nhì ${letters[2]}` });        // 1st vs 2nd
+            qfMatchups.push({ team1: `Nhất ${letters[2]}`, team2: `Nhì ${letters[1]}` });        // 1st vs 2nd
+            qfMatchups.push({ team1: `Nhì ${letters[0]}`, team2: `3rd bảng ${letters[1]}` });    // 2nd vs 3rd
           } else if (numGroups === 4) {
             qfMatchups.push({ team1: `Nhất bảng ${letters[0]}`, team2: `Nhì bảng ${letters[1]}` });
             qfMatchups.push({ team1: `Nhất bảng ${letters[2]}`, team2: `Nhì bảng ${letters[3]}` });

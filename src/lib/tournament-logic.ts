@@ -322,7 +322,8 @@ export function generateKnockoutMatches(
 
   if (numGroups === 3) {
     // 3 groups: 6 top-2 + 2 best 3rd = 8 teams → Quarter-finals
-    // Dynamic seeding to AVOID same-group rematches in QF
+    // Constraints: (1) No same-group QF  (2) No 2nd-vs-2nd QF
+    // Each QF: 1st vs 3rd, 1st vs 2nd, or 3rd vs 2nd — all 3 seconds in separate matches
     const g = (rank: number, gIdx: number) => qualifiedTeams.find(q => q.rank === rank && q.groupIdx === gIdx);
     const t3Groups = thirdPlaces.map(t => t.groupIdx);
     const hasA3 = t3Groups.includes(0);
@@ -330,34 +331,34 @@ export function generateKnockoutMatches(
     const hasC3 = t3Groups.includes(2);
 
     if (!hasA3) {
-      // Case: 3rds from B and C (no A3) — safest, A teams avoid B/C 3rds
+      // 3rds from B,C — A group strongest → A1 gets 3rd (easier draw)
       const b3 = thirdPlaces.find(t => t.groupIdx === 1);
       const c3 = thirdPlaces.find(t => t.groupIdx === 2);
       firstRound = [
-        { team1: g(1,0)?.team || '?', team2: c3?.team || '?', matchIndex: 0 }, // A1 vs C3
-        { team1: g(1,1)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // B1 vs C2
-        { team1: g(1,2)?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 2 }, // C1 vs B2
-        { team1: g(2,0)?.team || '?', team2: b3?.team || '?', matchIndex: 3 }, // A2 vs B3
+        { team1: g(1,0)?.team || '?', team2: c3?.team || '?', matchIndex: 0 },   // A1 vs C3  (1st vs 3rd ✓)
+        { team1: g(1,1)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // B1 vs C2  (1st vs 2nd ✓)
+        { team1: g(1,2)?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 2 }, // C1 vs B2  (1st vs 2nd ✓)
+        { team1: g(2,0)?.team || '?', team2: b3?.team || '?', matchIndex: 3 },     // A2 vs B3  (2nd vs 3rd ✓)
       ];
     } else if (!hasB3) {
-      // Case: 3rds from A and C (no B3) — restructure so A3 avoids A teams
+      // 3rds from A,C — B group strongest → B1 gets 3rd (easier draw)
       const a3 = thirdPlaces.find(t => t.groupIdx === 0);
       const c3 = thirdPlaces.find(t => t.groupIdx === 2);
       firstRound = [
-        { team1: g(1,1)?.team || '?', team2: c3?.team || '?', matchIndex: 0 }, // B1 vs C3
-        { team1: g(1,2)?.team || '?', team2: a3?.team || '?', matchIndex: 1 }, // C1 vs A3
-        { team1: g(1,0)?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 2 }, // A1 vs B2
-        { team1: g(2,2)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 3 }, // C2 vs A2
+        { team1: g(1,1)?.team || '?', team2: c3?.team || '?', matchIndex: 0 },     // B1 vs C3  (1st vs 3rd ✓)
+        { team1: g(1,0)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // A1 vs C2  (1st vs 2nd ✓)
+        { team1: g(1,2)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 2 }, // C1 vs A2  (1st vs 2nd ✓)
+        { team1: a3?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 3 },     // A3 vs B2  (3rd vs 2nd ✓)
       ];
     } else {
-      // Case: 3rds from A and B (no C3) — restructure so A3/B3 avoid own groups
+      // 3rds from A,B — C group strongest → C1 gets 3rd (easier draw)
       const a3 = thirdPlaces.find(t => t.groupIdx === 0);
       const b3 = thirdPlaces.find(t => t.groupIdx === 1);
       firstRound = [
-        { team1: g(1,2)?.team || '?', team2: b3?.team || '?', matchIndex: 0 }, // C1 vs B3
-        { team1: g(1,0)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // A1 vs C2
-        { team1: g(1,1)?.team || '?', team2: a3?.team || '?', matchIndex: 2 }, // B1 vs A3
-        { team1: g(2,1)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 3 }, // B2 vs A2
+        { team1: g(1,2)?.team || '?', team2: b3?.team || '?', matchIndex: 0 },     // C1 vs B3  (1st vs 3rd ✓)
+        { team1: g(1,0)?.team || '?', team2: g(2,2)?.team || '?', matchIndex: 1 }, // A1 vs C2  (1st vs 2nd ✓)
+        { team1: g(1,1)?.team || '?', team2: g(2,0)?.team || '?', matchIndex: 2 }, // B1 vs A2  (1st vs 2nd ✓)
+        { team1: a3?.team || '?', team2: g(2,1)?.team || '?', matchIndex: 3 },     // A3 vs B2  (3rd vs 2nd ✓)
       ];
     }
   } else {
