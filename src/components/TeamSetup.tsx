@@ -373,13 +373,13 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
             qfMatchups.push({ team1: `Nhất bảng ${letters[1]}`, team2: `Nhì bảng ${letters[0]}` });
           } else if (numGroups === 3) {
             // 3 groups: top 2 + best 2 third-place = 8 teams → Quarter-finals
-            // Preview shows default case: A strongest → B3,C3 qualify
-            // Actual seeding adapts dynamically based on which group's 3rd DOESN'T qualify
-            // Constraints: (1) No same-group QF  (2) No 2nd-vs-2nd QF
-            qfMatchups.push({ team1: `Nhất ${letters[0]}`, team2: `3rd ${letters[2]}` });     // A1 vs C3  (1st vs 3rd ✓)
-            qfMatchups.push({ team1: `Nhất ${letters[1]}`, team2: `Nhì ${letters[2]}` });     // B1 vs C2  (1st vs 2nd ✓)
-            qfMatchups.push({ team1: `Nhất ${letters[2]}`, team2: `Nhì ${letters[1]}` });     // C1 vs B2  (1st vs 2nd ✓)
-            qfMatchups.push({ team1: `Nhì ${letters[0]}`, team2: `3rd ${letters[1]}` });      // A2 vs B3  (2nd vs 3rd ✓)
+            // Use descriptive labels instead of group letters for a universal preview
+            // "Bảng 2 đội" = strongest group (only 1st + 2nd qualify)
+            // "Bảng 3 đội" = groups where 1st + 2nd + 3rd all qualify
+            qfMatchups.push({ team1: 'Nhất bảng 2 đội', team2: 'Ba bảng 3 đội(2)' });
+            qfMatchups.push({ team1: 'Nhất bảng 3 đội(1)', team2: 'Nhì bảng 3 đội(2)' });
+            qfMatchups.push({ team1: 'Nhất bảng 3 đội(2)', team2: 'Nhì bảng 3 đội(1)' });
+            qfMatchups.push({ team1: 'Nhì bảng 2 đội', team2: 'Ba bảng 3 đội(1)' });
           } else if (numGroups === 4) {
             qfMatchups.push({ team1: `Nhất bảng ${letters[0]}`, team2: `Nhì bảng ${letters[1]}` });
             qfMatchups.push({ team1: `Nhất bảng ${letters[2]}`, team2: `Nhì bảng ${letters[3]}` });
@@ -428,6 +428,7 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
               hasThirdPlace={category.has_third_place}
               categoryId={category.id}
               isOwner={isOwner}
+              numGroups={numGroups}
               onToggleThirdPlace={async (val) => {
                 await toggleThirdPlace(category.id, val);
                 onStarted(); // reload
@@ -444,11 +445,12 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
 type BracketMatch = { team1: string; team2: string };
 type BracketRound = { name: string; matches: BracketMatch[] };
 
-function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, onToggleThirdPlace }: {
+function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, numGroups, onToggleThirdPlace }: {
   rounds: BracketRound[];
   hasThirdPlace: boolean;
   categoryId: string;
   isOwner: boolean;
+  numGroups: number;
   onToggleThirdPlace: (val: boolean) => Promise<void>;
 }) {
   const bracketRef = useRef<HTMLDivElement>(null);
@@ -601,7 +603,7 @@ function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, onToggleTh
                     key={mIdx}
                     data-r={rIdx}
                     data-m={mIdx}
-                    className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-40"
+                    className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-48"
                   >
                     <div className="px-3 py-1.5 text-xs text-slate-300 border-b border-white/5 truncate">
                       {match.team1}
@@ -627,6 +629,19 @@ function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, onToggleTh
           )}
         </div>
       </div>
+
+      {/* Legend for 3-group bracket */}
+      {numGroups === 3 && (
+        <div className="mt-4 px-4 py-3 rounded-xl bg-slate-900/40 border border-white/5">
+          <p className="text-xs font-medium text-slate-400 mb-2">📌 Chú thích:</p>
+          <ul className="text-xs text-slate-500 space-y-1">
+            <li>• <span className="text-slate-300">Bảng 2 đội</span> — Bảng mạnh nhất, chỉ có 2 đội (Nhất + Nhì) vào vòng trong</li>
+            <li>• <span className="text-slate-300">Bảng 3 đội(1)</span> — Bảng có 3 đội vào vòng trong thứ nhất (Nhất + Nhì + Ba)</li>
+            <li>• <span className="text-slate-300">Bảng 3 đội(2)</span> — Bảng có 3 đội vào vòng trong thứ hai (Nhất + Nhì + Ba)</li>
+          </ul>
+          <p className="text-xs text-slate-600 mt-2 italic">Vị trí bảng sẽ được xác định tự động dựa trên kết quả vòng bảng</p>
+        </div>
+      )}
     </div>
   );
 }
