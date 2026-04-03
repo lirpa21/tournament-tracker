@@ -89,22 +89,19 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
 
   return (
     <div className="overflow-x-auto">
-    <table className="w-full border-collapse min-w-0 table-fixed">
+    <table className="w-full border-collapse min-w-0">
       <thead>
         <tr>
           <th className="px-2 py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-center w-10">STT</th>
           <th className="px-2 py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-left">ĐỘI</th>
-          {statHeaders.map(h => {
-            const isWide = h === 'HS' || h === 'HSĐ' || h === 'Đ';
-            return (
-              <th
-                key={h}
-                className={`${headerPx} py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-center ${isWide ? 'w-[2.5rem]' : 'w-[1.75rem]'}`}
-              >
-                {h}
-              </th>
-            );
-          })}
+          {statHeaders.map(h => (
+            <th
+              key={h}
+              className={`${headerPx} py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-center`}
+            >
+              {h}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
