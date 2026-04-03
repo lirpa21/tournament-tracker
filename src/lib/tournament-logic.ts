@@ -33,27 +33,26 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
   const numRounds = totalTeams - 1;
   const half = totalTeams / 2;
 
-  // Generate matches by round (temporary round numbers)
-  const roundMatches = new Map<number, { team1: string; team2: string }[]>();
+  // Circle method generates matches including __BYE__ matches
+  // We need to track full schedule (with BYE) for reordering, but only output real matches
+  const fullRoundMatches = new Map<number, { team1: string; team2: string }[]>();
   for (let round = 0; round < numRounds; round++) {
     const rm: { team1: string; team2: string }[] = [];
     for (let i = 0; i < half; i++) {
       const home = i === 0 ? list[0] : list[((round + i - 1) % (totalTeams - 1)) + 1];
       const away = list[((round + (totalTeams - 1) - i - 1) % (totalTeams - 1)) + 1];
-      if (home === '__BYE__' || away === '__BYE__') continue;
       rm.push({ team1: home, team2: away });
     }
-    roundMatches.set(round, rm);
+    fullRoundMatches.set(round, rm);
   }
 
   // Reorder rounds so team[0] faces opponents in original team list order
-  // Find which round has team[0] vs each opponent
   const firstTeam = teams[0];
   const opponents = (hasBye ? [...teams.slice(1), '__BYE__'] : teams.slice(1));
   const roundOrder: number[] = [];
 
   for (const opp of opponents) {
-    for (const [roundIdx, rm] of roundMatches) {
+    for (const [roundIdx, rm] of fullRoundMatches) {
       if (roundOrder.includes(roundIdx)) continue;
       const hasMatch = rm.some(m =>
         (m.team1 === firstTeam && m.team2 === opp) ||
@@ -66,10 +65,11 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
     }
   }
 
-  // Assign new round numbers (1-indexed)
+  // Assign new round numbers, filtering out BYE matches
   roundOrder.forEach((origRound, newIdx) => {
-    const rm = roundMatches.get(origRound)!;
+    const rm = fullRoundMatches.get(origRound)!;
     rm.forEach(m => {
+      if (m.team1 === '__BYE__' || m.team2 === '__BYE__') return; // skip BYE
       matches.push({ team1: m.team1, team2: m.team2, round: newIdx + 1 });
     });
   });
