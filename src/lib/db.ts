@@ -917,3 +917,24 @@ export async function saveEliminatedThird(categoryId: string, groupIdx: number |
     .eq('id', categoryId);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Reset 3rd-place decision: delete knockout matches + clear eliminated_third_group
+ */
+export async function resetThirdPlaceDecision(categoryId: string, tournamentId: string): Promise<void> {
+  // 1. Delete all knockout + thirdplace matches
+  const { error: mErr } = await supabase
+    .from('matches')
+    .delete()
+    .eq('category_id', categoryId)
+    .eq('tournament_id', tournamentId)
+    .in('type', ['knockout', 'thirdplace']);
+  if (mErr) throw new Error(mErr.message);
+
+  // 2. Clear eliminated_third_group + champion
+  const { error: cErr } = await supabase
+    .from('categories')
+    .update({ eliminated_third_group: null, champion: null })
+    .eq('id', categoryId);
+  if (cErr) throw new Error(cErr.message);
+}

@@ -15,7 +15,7 @@ import TournamentSettingsModal from '@/components/TournamentSettingsModal';
 import ExportMenu from '@/components/ExportMenu';
 import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
-import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, checkIsCollaborator } from '@/lib/db';
+import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, resetThirdPlaceDecision, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';
@@ -632,20 +632,41 @@ export default function TournamentPage() {
                     }
 
                     return (
-                      <KnockoutBracket
-                        matches={enrichedMatches}
-                        thirdPlaceMatch={activeCategory.thirdPlaceMatch}
-                        onMatchClick={(m) => {
-                          // Strip § labels before opening modal
-                          const clean = {
-                            ...m,
-                            team1: m.team1?.split('§')[0] || m.team1,
-                            team2: m.team2?.split('§')[0] || m.team2,
-                          };
-                          handleMatchClick(clean);
-                        }}
-                        hasThirdPlace={activeCategory.has_third_place}
-                      />
+                      <div>
+                        <KnockoutBracket
+                          matches={enrichedMatches}
+                          thirdPlaceMatch={activeCategory.thirdPlaceMatch}
+                          onMatchClick={(m) => {
+                            // Strip § labels before opening modal
+                            const clean = {
+                              ...m,
+                              team1: m.team1?.split('§')[0] || m.team1,
+                              team2: m.team2?.split('§')[0] || m.team2,
+                            };
+                            handleMatchClick(clean);
+                          }}
+                          hasThirdPlace={activeCategory.has_third_place}
+                        />
+                        {/* Reset 3rd-place decision button — only for 3-group with tie resolution, before any knockout match played */}
+                        {isOwner && activeCategory.groups.length === 3
+                          && activeCategory.eliminated_third_group !== null
+                          && activeCategory.eliminated_third_group !== undefined
+                          && !activeCategory.knockoutMatches.some(m => m.played)
+                          && (
+                          <div className="mt-4">
+                            <button
+                              onClick={async () => {
+                                if (!confirm('Xoá vòng loại trực tiếp và chọn lại đội hạng 3?')) return;
+                                await resetThirdPlaceDecision(activeCategory.id, tournamentId);
+                                await loadTournament();
+                              }}
+                              className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+                            >
+                              🔄 Chọn lại đội hạng 3
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     );
                   })()
                   : activeCategory.format === 'knockout_only' ? null : previewBracket ? (
