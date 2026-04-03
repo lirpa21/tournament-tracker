@@ -69,7 +69,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
       </div>
 
       {/* Standings Table */}
-      <StandingsTable teams={group.teams} matches={group.matches} sportType={sportType} bestOf={bestOf} />
+      <StandingsTable teams={group.teams} matches={group.matches} sportType={sportType} bestOf={bestOf} isComplete={isComplete} />
 
       {/* Tie Resolver — show when group is complete and has ties in top 2 */}
       {(() => {

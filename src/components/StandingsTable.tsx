@@ -9,9 +9,10 @@ interface StandingsTableProps {
   matches: Match[];
   sportType?: SportType;
   bestOf?: number;
+  isComplete?: boolean;
 }
 
-export default function StandingsTable({ teams, matches, sportType = 'football', bestOf = 3 }: StandingsTableProps) {
+export default function StandingsTable({ teams, matches, sportType = 'football', bestOf = 3, isComplete = false }: StandingsTableProps) {
   const prevStandingsRef = useRef<Map<string, { values: string[]; index: number }>>(new Map());
   const [animTick, setAnimTick] = useState(0);
   const changesRef = useRef<Map<string, { cellChanges: (null | 'up' | 'down')[]; posChange: number }>>(new Map());
@@ -146,11 +147,11 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
               </td>
 
               {/* Team name cell */}
-              <td className="px-3 py-2.5 text-left">
-                <span className="inline-flex items-center gap-2">
+              <td className="px-3 py-2.5 text-left whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5">
                   <span className="text-[0.85rem] text-white font-medium">{s.team}</span>
-                  {s.tiedRank && (
-                    <span className="text-[0.65rem] text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded-md border border-orange-500/20" title="Cùng thứ hạng — BTC bốc thăm">
+                  {isComplete && s.tiedRank && (
+                    <span className="text-[0.6rem] text-orange-400 bg-orange-500/10 px-1 py-0.5 rounded border border-orange-500/20 leading-none" title="Cùng thứ hạng — BTC bốc thăm">
                       🎲
                     </span>
                   )}
