@@ -876,3 +876,14 @@ export async function saveRankOverride(groupId: string, orderedTeams: string[]):
     .eq('id', groupId);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Save the eliminated third-place group decision (3-group tie resolution)
+ */
+export async function saveEliminatedThird(categoryId: string, groupIdx: number | null): Promise<void> {
+  const { error } = await supabase
+    .from('categories')
+    .update({ eliminated_third_group: groupIdx })
+    .eq('id', categoryId);
+  if (error) throw new Error(error.message);
+}

@@ -13,6 +13,7 @@ import TeamSetup from '@/components/TeamSetup';
 import ChampionModal from '@/components/ChampionModal';
 import TournamentSettingsModal from '@/components/TournamentSettingsModal';
 import ExportMenu from '@/components/ExportMenu';
+import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
 import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
@@ -272,17 +273,84 @@ export default function TournamentPage() {
         const bPtsDiff = (b.standings.pointsWon || 0) - (b.standings.pointsLost || 0);
         return bPtsDiff - aPtsDiff;
       });
-      // Best 2
-      for (let i = 0; i < 2 && i < thirdPlaceCandidates.length; i++) {
-        const c = thirdPlaceCandidates[i];
-        const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
-        qualified.push({ team: teamLabel, groupIdx: c.groupIdx, rank: 3 });
+
+      // Detect tie: check if all groups finished AND positions 1-2 or 2-3 can't be separated
+      const allGroupsDone = activeCategory.groups.every(g =>
+        g.matches.length > 0 && g.matches.every(m => m.played)
+      );
+
+      if (allGroupsDone && thirdPlaceCandidates.length === 3) {
+        // Check if position 2 and 3 are tied (meaning we can't determine which 2 advance)
+        const c1 = thirdPlaceCandidates[1];
+        const c2 = thirdPlaceCandidates[2];
+        const c1PtsDiff = (c1.standings.pointsWon || 0) - (c1.standings.pointsLost || 0);
+        const c2PtsDiff = (c2.standings.pointsWon || 0) - (c2.standings.pointsLost || 0);
+        const isTied = c1.standings.pts === c2.standings.pts
+          && c1.standings.gd === c2.standings.gd
+          && c1PtsDiff === c2PtsDiff;
+
+        if (isTied) {
+          // Also check if pos 0 is tied with pos 1 (all 3 equal)
+          const c0 = thirdPlaceCandidates[0];
+          const c0PtsDiff = (c0.standings.pointsWon || 0) - (c0.standings.pointsLost || 0);
+          const allThreeTied = c0.standings.pts === c1.standings.pts
+            && c0.standings.gd === c1.standings.gd
+            && c0PtsDiff === c1PtsDiff;
+
+          // Determine which candidates are tied
+          const tiedCandidates = allThreeTied
+            ? thirdPlaceCandidates  // All 3 tied
+            : [c1, c2];            // Only positions 2-3 tied
+
+          // Check if BTC already resolved
+          const eliminatedIdx = activeCategory.eliminated_third_group;
+          if (eliminatedIdx !== null && eliminatedIdx !== undefined) {
+            // Use BTC decision: add all except eliminated
+            for (const c of thirdPlaceCandidates) {
+              if (c.groupIdx === eliminatedIdx) continue;
+              const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
+              qualified.push({ team: teamLabel, groupIdx: c.groupIdx, rank: 3 });
+            }
+          } else {
+            // Not resolved yet — return tie info for UI
+            return {
+              matches: [],
+              thirdPlaceMatch: null,
+              thirdPlaceTie: {
+                candidates: tiedCandidates.map(c => ({
+                  team: c.team,
+                  groupIdx: c.groupIdx,
+                  groupName: `Bảng ${c.label}`,
+                  stats: {
+                    pts: c.standings.pts,
+                    gd: c.standings.gd,
+                    gf: 0,
+                    pointsWon: c.standings.pointsWon,
+                    pointsLost: c.standings.pointsLost,
+                  },
+                })),
+              },
+            };
+          }
+        } else {
+          // No tie — pick best 2 normally
+          for (let i = 0; i < 2 && i < thirdPlaceCandidates.length; i++) {
+            const c = thirdPlaceCandidates[i];
+            const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
+            qualified.push({ team: teamLabel, groupIdx: c.groupIdx, rank: 3 });
+          }
+        }
+      } else {
+        // Groups not done — pick best 2 based on current standings
+        for (let i = 0; i < 2 && i < thirdPlaceCandidates.length; i++) {
+          const c = thirdPlaceCandidates[i];
+          const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
+          qualified.push({ team: teamLabel, groupIdx: c.groupIdx, rank: 3 });
+        }
       }
     }
 
     const { roundMatches } = generateKnockoutMatches(qualified, numGroups);
-
-
 
     // Convert to Match[] for KnockoutBracket
     const previewMatches: Match[] = roundMatches.map((m, i) => ({
@@ -597,12 +665,27 @@ export default function TournamentPage() {
                           </div>
                         </div>
                       )}
-                      <KnockoutBracket
-                        matches={previewBracket!.matches}
-                        thirdPlaceMatch={previewBracket!.thirdPlaceMatch}
-                        onMatchClick={() => {}}
-                        hasThirdPlace={activeCategory.has_third_place}
-                      />
+                      {/* 3rd-place tie resolver */}
+                      {previewBracket.thirdPlaceTie && (
+                        <div className="mb-6">
+                          <ThirdPlaceTieResolver
+                            categoryId={activeCategory.id}
+                            candidates={previewBracket.thirdPlaceTie.candidates}
+                            eliminatedGroupIdx={activeCategory.eliminated_third_group ?? null}
+                            isOwner={isOwner}
+                            sportType={activeCategory.sport_type}
+                            onResolved={loadTournament}
+                          />
+                        </div>
+                      )}
+                      {previewBracket.matches.length > 0 && (
+                        <KnockoutBracket
+                          matches={previewBracket.matches}
+                          thirdPlaceMatch={previewBracket.thirdPlaceMatch}
+                          onMatchClick={() => {}}
+                          hasThirdPlace={activeCategory.has_third_place}
+                        />
+                      )}
                     </div>
                   ) : null}
                 </div>

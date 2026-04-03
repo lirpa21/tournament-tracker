@@ -27,6 +27,7 @@ export interface Category {
   best_of: number; // 1, 3, or 5
   champion: string | null;
   sort_order: number;
+  eliminated_third_group?: number | null;  // groupIdx of eliminated 3rd-place team (3-group tie)
 }
 
 export interface Group {
