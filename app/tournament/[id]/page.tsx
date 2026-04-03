@@ -674,7 +674,10 @@ export default function TournamentPage() {
                             eliminatedGroupIdx={activeCategory.eliminated_third_group ?? null}
                             isOwner={isOwner}
                             sportType={activeCategory.sport_type}
-                            onResolved={loadTournament}
+                            onResolved={async () => {
+                              await checkAndGenerateKnockout(tournamentId, activeCategory.id);
+                              await loadTournament();
+                            }}
                           />
                         </div>
                       )}

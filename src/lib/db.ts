@@ -525,9 +525,39 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
       const bPtsDiff = (b.standings.pointsWon || 0) - (b.standings.pointsLost || 0);
       return bPtsDiff - aPtsDiff;
     });
-    // Take best 2
-    qualified.push({ team: thirdPlaceTeams[0].team, groupIdx: thirdPlaceTeams[0].groupIdx, rank: 3 });
-    qualified.push({ team: thirdPlaceTeams[1].team, groupIdx: thirdPlaceTeams[1].groupIdx, rank: 3 });
+
+    // Detect tie between position 2 and 3 (can't determine which 2 advance)
+    if (thirdPlaceTeams.length === 3) {
+      const c1 = thirdPlaceTeams[1];
+      const c2 = thirdPlaceTeams[2];
+      const c1PtsDiff = (c1.standings.pointsWon || 0) - (c1.standings.pointsLost || 0);
+      const c2PtsDiff = (c2.standings.pointsWon || 0) - (c2.standings.pointsLost || 0);
+      const isTied = c1.standings.pts === c2.standings.pts
+        && c1.standings.gd === c2.standings.gd
+        && c1PtsDiff === c2PtsDiff;
+
+      if (isTied) {
+        // Check if BTC already resolved the tie
+        const eliminatedIdx = category.eliminated_third_group;
+        if (eliminatedIdx === null || eliminatedIdx === undefined) {
+          // Unresolved 3rd-place tie — block knockout generation
+          return false;
+        }
+        // Use BTC decision: add all except eliminated group
+        for (const t of thirdPlaceTeams) {
+          if (t.groupIdx === eliminatedIdx) continue;
+          qualified.push({ team: t.team, groupIdx: t.groupIdx, rank: 3 });
+        }
+      } else {
+        // No tie — take best 2
+        qualified.push({ team: thirdPlaceTeams[0].team, groupIdx: thirdPlaceTeams[0].groupIdx, rank: 3 });
+        qualified.push({ team: thirdPlaceTeams[1].team, groupIdx: thirdPlaceTeams[1].groupIdx, rank: 3 });
+      }
+    } else {
+      // Only 2 third-place teams — take both
+      qualified.push({ team: thirdPlaceTeams[0].team, groupIdx: thirdPlaceTeams[0].groupIdx, rank: 3 });
+      qualified.push({ team: thirdPlaceTeams[1].team, groupIdx: thirdPlaceTeams[1].groupIdx, rank: 3 });
+    }
   }
 
   // Generate knockout matches
