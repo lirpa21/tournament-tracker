@@ -198,3 +198,28 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* Group Grid — responsive columns with centered layout */
+.group-grid {
+  display: grid;
+  gap: 1.5rem;
+  justify-content: center;
+  grid-template-columns: minmax(0, 500px);
+}
+
+@media (min-width: 768px) {
+  .group-grid.cols-2,
+  .group-grid.cols-3,
+  .group-grid.cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 500px));
+  }
+}
+
+@media (min-width: 1280px) {
+  .group-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 500px));
+  }
+  .group-grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 470px));
+  }
+}
