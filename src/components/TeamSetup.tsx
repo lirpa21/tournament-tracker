@@ -635,7 +635,7 @@ function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, numGroups,
         <div className="mt-4 px-4 py-3 rounded-xl bg-slate-900/40 border border-white/5">
           <p className="text-xs font-medium text-slate-400 mb-2">📌 Chú thích:</p>
           <ul className="text-xs text-slate-500 space-y-1">
-            <li>• <span className="text-slate-300">Bảng 2 đội</span> — Bảng mạnh nhất, chỉ có 2 đội (Nhất + Nhì) vào vòng trong</li>
+            <li>• <span className="text-slate-300">Bảng 2 đội</span> — Bảng chỉ có 2 đội (Nhất + Nhì) vào vòng trong</li>
             <li>• <span className="text-slate-300">Bảng 3 đội(1)</span> — Bảng có 3 đội vào vòng trong thứ nhất (Nhất + Nhì + Ba)</li>
             <li>• <span className="text-slate-300">Bảng 3 đội(2)</span> — Bảng có 3 đội vào vòng trong thứ hai (Nhất + Nhì + Ba)</li>
           </ul>
