@@ -77,6 +77,7 @@ export default function LandingPage() {
 
   const sports = [
     { emoji: '⚽', name: 'Bóng đá' },
+    { emoji: '🏓', name: 'Pickleball' },
     { emoji: '🏸', name: 'Cầu lông' },
     { emoji: '🏓', name: 'Bóng bàn' },
     { emoji: '🎾', name: 'Tennis' },
