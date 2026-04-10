@@ -93,7 +93,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
       })()}
 
       {/* Match List */}
-      <div className="px-5 py-4 border-t border-white/5">
+      <div className="px-5 py-4 border-t border-violet-500/20">
         <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Lịch thi đấu</h4>
         <div className="space-y-4">
           {(() => {
