@@ -182,23 +182,44 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
 
             if (hasRounds) {
               let matchCounter = 0;
-              return sortedRounds.map(([roundIdx, roundMatches]) => (
-                <div key={roundIdx}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-semibold text-violet-400 uppercase tracking-wider">
-                      Lượt {roundIdx}
-                    </span>
-                    <div className="flex-1 h-px bg-white/5" />
+              const isOddTeams = group.teams.length % 2 !== 0;
+              return sortedRounds.map(([roundIdx, roundMatches]) => {
+                // Find resting team(s) for odd-team groups
+                let restingTeams: string[] = [];
+                if (isOddTeams) {
+                  const playingTeams = new Set<string>();
+                  roundMatches.forEach(m => {
+                    if (m.team1) playingTeams.add(m.team1);
+                    if (m.team2) playingTeams.add(m.team2);
+                  });
+                  restingTeams = group.teams.filter(t => !playingTeams.has(t));
+                }
+
+                return (
+                  <div key={roundIdx}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs font-semibold text-violet-400 uppercase tracking-wider">
+                        Lượt {roundIdx}
+                      </span>
+                      <div className="flex-1 h-px bg-white/5" />
+                    </div>
+                    <div className="space-y-2">
+                      {roundMatches.map((m, mIdx) => {
+                        matchCounter++;
+                        const label = `Trận ${matchCounter}`;
+                        return renderMatch(m, label);
+                      })}
+                    </div>
+                    {/* Resting team */}
+                    {restingTeams.length > 0 && (
+                      <div className="mt-2 flex items-center gap-2 pl-1">
+                        <span className="text-xs text-slate-500">🛋️ Nghỉ:</span>
+                        <span className="text-xs text-slate-400 font-medium">{restingTeams.join(', ')}</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="space-y-2">
-                    {roundMatches.map((m, mIdx) => {
-                      matchCounter++;
-                      const label = `Trận ${matchCounter}`;
-                      return renderMatch(m, label);
-                    })}
-                  </div>
-                </div>
-              ));
+                );
+              });
             }
 
             // Fallback: no round info (legacy data)
