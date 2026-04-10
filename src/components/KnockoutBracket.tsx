@@ -247,7 +247,7 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
       className={`bracket-match-el rounded-xl border border-white/10 overflow-hidden ${
         hasTeams ? 'cursor-pointer hover:border-violet-500/30' : ''
       } ${isFinal ? 'ring-1 ring-amber-500/20' : ''} transition-all`}
-      style={{ width: hasSets ? 'auto' : '13rem', minWidth: '13rem' }}
+      style={{ width: hasSets ? 'auto' : '16rem', minWidth: '16rem' }}
       onClick={onClick}
     >
       <div className={`flex items-center justify-between px-3 py-2 border-b border-white/5 gap-2 ${t1Class}`}>
