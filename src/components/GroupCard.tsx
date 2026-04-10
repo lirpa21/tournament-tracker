@@ -212,9 +212,12 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                     </div>
                     {/* Resting team */}
                     {restingTeams.length > 0 && (
-                      <div className="mt-2 flex items-center gap-2 pl-1">
-                        <span className="text-xs text-slate-500">🛋️ Nghỉ:</span>
-                        <span className="text-xs text-slate-400 font-medium">{restingTeams.join(', ')}</span>
+                      <div className="mt-2 flex items-center gap-2">
+                        <div className="flex-shrink-0 w-16" />
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs text-slate-500">🛋️ Nghỉ:</span>
+                          <span className="text-xs text-slate-400 font-medium">{restingTeams.join(', ')}</span>
+                        </div>
                       </div>
                     )}
                   </div>
