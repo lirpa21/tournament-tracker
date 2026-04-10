@@ -202,7 +202,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
             }
 
             // Fallback: no round info (legacy data)
-            return noRound.map(renderMatch);
+            return noRound.map((m, i) => renderMatch(m, `Trận ${i + 1}`));
           })()}
         </div>
       </div>
