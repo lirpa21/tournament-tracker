@@ -125,7 +125,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                 <div key={match.id} className="flex items-center gap-2">
                   {/* Label */}
                   {label && (
-                    <div className="flex-shrink-0 w-[130px]">
+                    <div className="flex-shrink-0 w-[50px]">
                       <span className="text-sm text-slate-400 font-mono whitespace-nowrap">
                         {label}
                       </span>
@@ -193,7 +193,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                   <div className="space-y-2">
                     {roundMatches.map((m, mIdx) => {
                       matchCounter++;
-                      const label = `Trận ${matchCounter} (${groupLetter}-${roundIdx}-${mIdx + 1})`;
+                      const label = `Trận ${matchCounter}`;
                       return renderMatch(m, label);
                     })}
                   </div>
