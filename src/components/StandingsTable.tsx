@@ -93,7 +93,7 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
     <table className="w-full border-collapse min-w-0">
       <thead>
         <tr>
-          <th className="px-2 py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-center w-10">STT</th>
+          <th className="px-2 py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/80 text-center w-10 sticky left-0 z-10">STT</th>
           <th className="px-2 py-2 text-[0.65rem] font-bold text-slate-500 uppercase tracking-wider border-b border-white/5 bg-slate-900/30 text-left">ĐỘI</th>
           {statHeaders.map(h => (
             <th
@@ -130,7 +130,7 @@ export default function StandingsTable({ teams, matches, sportType = 'football',
               }
             >
               {/* Rank cell */}
-              <td className="px-2 py-2.5 text-center">
+              <td className="px-2 py-2.5 text-center sticky left-0 z-10 bg-[#0d1129]">
                 <span
                   className={`w-[22px] h-[22px] inline-flex items-center justify-center rounded-md text-[0.75rem] font-bold mx-auto ${
                     s.tiedRank
