@@ -126,7 +126,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                   {/* Label */}
                   {label && (
                     <div className="flex-shrink-0 pt-2 min-w-[80px]">
-                      <span className="text-[11px] text-slate-500 font-mono whitespace-nowrap">
+                      <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
                         {label}
                       </span>
                     </div>
