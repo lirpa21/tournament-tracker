@@ -121,7 +121,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
               return (
                 <div
                   key={match.id}
-                  className="flex flex-col rounded-xl bg-slate-900/30 border border-white/[0.03] hover:bg-slate-900/50 hover:border-white/10 cursor-pointer transition-all group overflow-hidden"
+                  className="flex flex-col rounded-xl bg-slate-900/30 border border-white/15 hover:bg-slate-900/50 hover:border-white/25 cursor-pointer transition-all group overflow-hidden"
                   onClick={() => onMatchClick(match)}
                 >
                   {/* Team 1 row */}
