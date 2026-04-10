@@ -124,20 +124,23 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                   className="flex flex-col rounded-xl bg-slate-900/30 border border-white/[0.03] hover:bg-slate-900/50 hover:border-white/10 cursor-pointer transition-all group"
                   onClick={() => onMatchClick(match)}
                 >
-                  <div className="flex items-center gap-3 p-3">
-                    <span className={`flex-1 text-sm text-right truncate ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
-                      {match.team1}
-                    </span>
-                    <span className={`px-3 py-1.5 rounded-lg text-sm font-bold w-[72px] shrink-0 text-center transition-all border ${
+                  {/* Team 1 */}
+                  <div className={`px-4 py-2.5 text-sm text-center ${isWinner1 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                    {match.team1}
+                  </div>
+                  {/* Score */}
+                  <div className="flex items-center justify-center px-3 py-1">
+                    <span className={`px-4 py-1 rounded-lg text-sm font-bold text-center transition-all border ${
                       match.played
                         ? 'bg-violet-500/10 text-violet-300 border-violet-500/20'
                         : 'bg-white/5 text-slate-500 border-transparent'
                     }`}>
                       {getMatchScore(match)}
                     </span>
-                    <span className={`flex-1 text-sm truncate ${isWinner2 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
-                      {match.team2}
-                    </span>
+                  </div>
+                  {/* Team 2 */}
+                  <div className={`px-4 py-2.5 text-sm text-center ${isWinner2 ? 'text-amber-400 font-semibold' : isDraw ? 'text-white' : match.played ? 'text-slate-500' : 'text-white'}`}>
+                    {match.team2}
                   </div>
                   {matchSets && matchSets.length > 0 && (
                     <div className="px-3 pb-2 flex items-center justify-center gap-2">
