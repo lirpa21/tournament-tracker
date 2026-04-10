@@ -154,7 +154,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                   <div key={match.id} className="bracket-match-wrapper flex items-center">
                     {/* Group origin labels — left of first round */}
                     {hasLabels && rIdx === 0 && (
-                      <div className="flex flex-col mr-3 flex-shrink-0" style={{ width: '7rem' }}>
+                      <div className="flex flex-col mr-3 flex-shrink-0" style={{ width: '11rem' }}>
                         <div className="flex items-center border-b border-transparent" style={{ height: '2.25rem' }}>
                           <span className="text-sm text-slate-400 truncate text-right w-full">
                             {t1Info.label || ''}
