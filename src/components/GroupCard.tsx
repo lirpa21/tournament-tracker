@@ -122,11 +122,11 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
               const matchSets = getMatchSets(match);
 
               return (
-                <div key={match.id} className="flex items-start gap-2">
+                <div key={match.id} className="flex items-center gap-2">
                   {/* Label */}
                   {label && (
-                    <div className="flex-shrink-0 pt-2 min-w-[80px]">
-                      <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
+                    <div className="flex-shrink-0 min-w-[80px]">
+                      <span className="text-sm text-slate-400 font-mono whitespace-nowrap">
                         {label}
                       </span>
                     </div>
