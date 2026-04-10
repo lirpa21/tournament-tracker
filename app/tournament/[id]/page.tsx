@@ -265,6 +265,67 @@ export default function TournamentPage() {
 
     // For 3 groups: add best 2 third-place teams
     if (numGroups === 3) {
+      const allGroupsDone = activeCategory.groups.every(g =>
+        g.matches.length > 0 && g.matches.every(m => m.played)
+      );
+
+      if (!allGroupsDone) {
+        // Groups not done — show generic setup-style labels (no prediction)
+        const genericQF = [
+          { team1: '§Nhất bảng 2 đội', team2: '§Ba bảng 3 đội(2)' },
+          { team1: '§Nhất bảng 3 đội(1)', team2: '§Nhì bảng 3 đội(2)' },
+          { team1: '§Nhất bảng 3 đội(2)', team2: '§Nhì bảng 3 đội(1)' },
+          { team1: '§Nhì bảng 2 đội', team2: '§Ba bảng 3 đội(1)' },
+        ];
+        const previewMatches: Match[] = [];
+        genericQF.forEach((m, i) => {
+          previewMatches.push({
+            id: `preview-${i}`,
+            tournament_id: '', category_id: '', group_id: null,
+            type: 'knockout', round_index: 0, match_index: i,
+            round_name: 'Tứ kết',
+            team1: m.team1, team2: m.team2,
+            score1: null, score2: null, penalty1: null, penalty2: null,
+            sets: null, played: false, winner: null,
+          });
+        });
+        // Semi-finals
+        for (let i = 0; i < 2; i++) {
+          previewMatches.push({
+            id: `preview-sf-${i}`,
+            tournament_id: '', category_id: '', group_id: null,
+            type: 'knockout', round_index: 1, match_index: i,
+            round_name: 'Bán kết',
+            team1: null, team2: null,
+            score1: null, score2: null, penalty1: null, penalty2: null,
+            sets: null, played: false, winner: null,
+          });
+        }
+        // Final
+        previewMatches.push({
+          id: 'preview-final',
+          tournament_id: '', category_id: '', group_id: null,
+          type: 'knockout', round_index: 2, match_index: 0,
+          round_name: 'Chung kết',
+          team1: null, team2: null,
+          score1: null, score2: null, penalty1: null, penalty2: null,
+          sets: null, played: false, winner: null,
+        });
+
+        const thirdPlacePreview = activeCategory.has_third_place ? {
+          id: 'preview-3rd',
+          tournament_id: '', category_id: '', group_id: null,
+          type: 'thirdplace' as const,
+          round_index: null, match_index: 0, round_name: 'Tranh Hạng 3',
+          team1: null, team2: null,
+          score1: null, score2: null, penalty1: null, penalty2: null,
+          sets: null, played: false, winner: null,
+        } : null;
+
+        return { matches: previewMatches, thirdPlaceMatch: thirdPlacePreview };
+      }
+
+      // All groups done — process 3rd-place with real data
       // Sort by pts → gd → point diff
       thirdPlaceCandidates.sort((a, b) => {
         if (b.standings.pts !== a.standings.pts) return b.standings.pts - a.standings.pts;
@@ -274,12 +335,7 @@ export default function TournamentPage() {
         return bPtsDiff - aPtsDiff;
       });
 
-      // Detect tie: check if all groups finished AND positions 1-2 or 2-3 can't be separated
-      const allGroupsDone = activeCategory.groups.every(g =>
-        g.matches.length > 0 && g.matches.every(m => m.played)
-      );
-
-      if (allGroupsDone && thirdPlaceCandidates.length === 3) {
+      if (thirdPlaceCandidates.length === 3) {
         // Check if position 2 and 3 are tied (meaning we can't determine which 2 advance)
         const c1 = thirdPlaceCandidates[1];
         const c2 = thirdPlaceCandidates[2];
@@ -341,7 +397,7 @@ export default function TournamentPage() {
           }
         }
       } else {
-        // Groups not done — pick best 2 based on current standings
+        // Less than 3 candidates (shouldn't happen)
         for (let i = 0; i < 2 && i < thirdPlaceCandidates.length; i++) {
           const c = thirdPlaceCandidates[i];
           const teamLabel = c.team ? `${c.team}§3rd ${c.label}` : `§3rd bảng ${c.label}`;
