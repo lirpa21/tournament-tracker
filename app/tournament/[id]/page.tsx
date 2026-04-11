@@ -456,11 +456,11 @@ export default function TournamentPage() {
 
       <main className="max-w-[1500px] mx-auto px-6 py-6">
         {/* Tournament Title + Share */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold text-white">{tournament.name}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <h2 className="text-2xl font-bold text-white truncate">{tournament.name}</h2>
             {!isOwner && (
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border whitespace-nowrap flex-shrink-0 ${
                 isCollaborator
                   ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                   : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
