@@ -458,39 +458,43 @@ export default function TournamentPage() {
         {/* Tournament Title + Share */}
         <div className="mb-4">
           <h2 className="text-2xl font-bold text-white mb-3">{tournament.name}</h2>
-          <div className="flex items-center gap-2 flex-wrap">
-            {!isOwner && (
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
-                isCollaborator
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-              }`}>
-                {isCollaborator ? '🤝 Cộng tác viên' : '👁️ Chế độ xem'}
-              </span>
-            )}
-            <button
-              onClick={handleShare}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                shareStatus === 'copied'
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              {shareStatus === 'copied' ? (
-                <><Check className="w-4 h-4" /> Đã copy link!</>
-              ) : (
-                <><Share2 className="w-4 h-4" /> Chia sẻ</>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              {!isOwner && (
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+                  isCollaborator
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                }`}>
+                  {isCollaborator ? '🤝 Cộng tác viên' : '👁️ Chế độ xem'}
+                </span>
               )}
-            </button>
-            {isOwner && (
+            </div>
+            <div className="flex items-center gap-2">
               <button
-                onClick={() => setSettingsOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
+                onClick={handleShare}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                  shareStatus === 'copied'
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white'
+                }`}
               >
-                <Settings className="w-4 h-4" />
-                Cài đặt
+                {shareStatus === 'copied' ? (
+                  <><Check className="w-4 h-4" /> Đã copy link!</>
+                ) : (
+                  <><Share2 className="w-4 h-4" /> Chia sẻ</>
+                )}
               </button>
-            )}
+              {isOwner && (
+                <button
+                  onClick={() => setSettingsOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
+                >
+                  <Settings className="w-4 h-4" />
+                  Cài đặt
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
