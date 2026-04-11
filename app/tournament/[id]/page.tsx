@@ -514,7 +514,7 @@ export default function TournamentPage() {
 
         {/* Category Selector — only show if multiple categories */}
         {hasMultipleCategories && (
-          <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+          <div className="flex gap-2 mb-1 overflow-x-auto pb-2">
             {tournament.categories.map((cat, idx) => (
               <button
                 key={cat.id}
