@@ -8,6 +8,7 @@ interface KnockoutBracketProps {
   thirdPlaceMatch: Match | null;
   onMatchClick: (match: Match) => void;
   hasThirdPlace: boolean;
+  bestOf?: number;
 }
 
 interface RoundData {
@@ -16,7 +17,7 @@ interface RoundData {
   matches: Match[];
 }
 
-export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick, hasThirdPlace }: KnockoutBracketProps) {
+export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick, hasThirdPlace, bestOf = 3 }: KnockoutBracketProps) {
   const bracketRef = useRef<HTMLDivElement>(null);
 
   // Group matches by round
@@ -170,6 +171,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                     <BracketMatch
                       match={cleanMatch}
                       isFinal={round.matches.length === 1}
+                      bestOf={bestOf}
                       onClick={() => {
                         if (cleanMatch.team1 && cleanMatch.team2) onMatchClick(match);
                       }}
@@ -222,7 +224,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
   );
 }
 
-function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: boolean; onClick: () => void }) {
+function BracketMatch({ match, isFinal, bestOf = 3, onClick }: { match: Match; isFinal: boolean; bestOf?: number; onClick: () => void }) {
   const hasTeams = match.team1 && match.team2;
   let t1Class = '';
   let t2Class = '';
@@ -239,8 +241,13 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
 
   // Parse sets for display
   const sets: number[][] | null = match.sets as number[][] | null;
-  const hasSets = sets && sets.length > 0 && match.played;
+  const isBO1 = bestOf === 1;
+  const hasSets = sets && sets.length > 0 && match.played && !isBO1;
   const activeSets = hasSets ? sets.filter((s: number[]) => s[0] > 0 || s[1] > 0) : [];
+
+  // For BO1: show point scores from the single set
+  const displayScore1 = isBO1 && match.played && sets && sets.length >= 1 ? sets[0][0] : match.score1;
+  const displayScore2 = isBO1 && match.played && sets && sets.length >= 1 ? sets[0][1] : match.score2;
 
   return (
     <div
@@ -268,7 +275,7 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
               ? (match.winner === match.team1 ? 'text-amber-400' : 'text-slate-400')
               : 'text-slate-400'
           }`}>
-            {match.played ? match.score1 : '-'}
+            {match.played ? displayScore1 : '-'}
           </span>
         </div>
       </div>
@@ -290,7 +297,7 @@ function BracketMatch({ match, isFinal, onClick }: { match: Match; isFinal: bool
               ? (match.winner === match.team2 ? 'text-amber-400' : 'text-slate-400')
               : 'text-slate-400'
           }`}>
-            {match.played ? match.score2 : '-'}
+            {match.played ? displayScore2 : '-'}
           </span>
         </div>
       </div>

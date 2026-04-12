@@ -121,6 +121,11 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
               const isDraw = match.played && !isWinner1 && !isWinner2;
               const matchSets = getMatchSets(match);
 
+              // For BO1 racket, show point scores from the single set instead of 1-0
+              const setsData = isRacket && bestOf === 1 && match.played ? parseSets(match.sets) : null;
+              const displayScore1 = setsData && setsData.length >= 1 ? setsData[0][0] : match.score1;
+              const displayScore2 = setsData && setsData.length >= 1 ? setsData[0][1] : match.score2;
+
               return (
                 <div key={match.id} className="flex items-center gap-2">
                   {/* Label */}
@@ -146,7 +151,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                           ? (isWinner1 ? 'text-amber-400' : 'text-slate-400')
                           : 'text-slate-500'
                       }`}>
-                        {match.played ? match.score1 : '-'}
+                        {match.played ? displayScore1 : '-'}
                       </span>
                     </div>
                     {/* Team 2 row */}
@@ -159,7 +164,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                           ? (isWinner2 ? 'text-amber-400' : 'text-slate-400')
                           : 'text-slate-500'
                       }`}>
-                        {match.played ? match.score2 : '-'}
+                        {match.played ? displayScore2 : '-'}
                       </span>
                     </div>
                     {/* Set details (racket) */}

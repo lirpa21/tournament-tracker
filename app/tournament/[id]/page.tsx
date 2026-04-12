@@ -745,6 +745,7 @@ export default function TournamentPage() {
                             handleMatchClick(clean);
                           }}
                           hasThirdPlace={activeCategory.has_third_place}
+                          bestOf={activeCategory.best_of}
                         />
                         {/* Reset 3rd-place decision button — only for 3-group with tie resolution, before any knockout match played */}
                         {isOwner && activeCategory.groups.length === 3
@@ -807,6 +808,7 @@ export default function TournamentPage() {
                           thirdPlaceMatch={previewBracket.thirdPlaceMatch}
                           onMatchClick={() => {}}
                           hasThirdPlace={activeCategory.has_third_place}
+                          bestOf={activeCategory.best_of}
                         />
                       )}
                     </div>
