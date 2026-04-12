@@ -684,10 +684,36 @@ export async function advanceKnockoutWinner(
     if (allCats && allCats.every(c => c.champion)) {
       // All categories done — set tournament as complete (first champion or multi)
       const champions = allCats.map(c => c.champion).filter(Boolean);
+      const tournamentChampion = champions.length === 1 ? champions[0] : '✅ Hoàn thành';
       await supabase
         .from('tournaments')
-        .update({ champion: champions.length === 1 ? champions[0] : '✅ Hoàn thành' })
+        .update({ champion: tournamentChampion })
         .eq('id', tournamentId);
+
+      // Send congratulation email to tournament owner (fire-and-forget)
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data: tData } = await supabase
+          .from('tournaments')
+          .select('name, user_id')
+          .eq('id', tournamentId)
+          .single();
+
+        if (user?.email && tData && tData.user_id === user.id) {
+          fetch('/api/email/congratulation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: user.email,
+              tournamentName: tData.name,
+              champion: tournamentChampion,
+              tournamentId,
+            }),
+          }).catch(() => {}); // Don't block UI
+        }
+      } catch {
+        // Silently ignore email errors
+      }
     }
   }
 }
