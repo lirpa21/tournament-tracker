@@ -699,20 +699,32 @@ export async function advanceKnockoutWinner(
           .eq('id', tournamentId)
           .single();
 
-        if (user?.email && tData && tData.user_id === user.id) {
+        console.log('[Email] Tournament completed:', { tournamentId, champion: tournamentChampion });
+        console.log('[Email] User:', user?.email, 'Owner:', tData?.user_id, 'Match:', tData?.user_id === user?.id);
+
+        // Get owner email — if current user is the owner, use their email
+        // Otherwise, we need the owner's email from auth (not possible without admin client)
+        const ownerEmail = (tData && user && tData.user_id === user.id) ? user.email : null;
+
+        if (ownerEmail && tData) {
+          console.log('[Email] Sending congratulation email to:', ownerEmail);
           fetch('/api/email/congratulation', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: user.email,
+              email: ownerEmail,
               tournamentName: tData.name,
               champion: tournamentChampion,
               tournamentId,
             }),
-          }).catch(() => {}); // Don't block UI
+          })
+            .then(res => console.log('[Email] API response:', res.status))
+            .catch(err => console.error('[Email] Fetch error:', err));
+        } else {
+          console.log('[Email] Skipped — no owner email match');
         }
-      } catch {
-        // Silently ignore email errors
+      } catch (emailErr) {
+        console.error('[Email] Error:', emailErr);
       }
     }
   }
