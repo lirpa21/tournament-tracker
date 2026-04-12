@@ -84,22 +84,16 @@ export async function POST(req: NextRequest) {
                 <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
-                      <td style="padding: 4px 0;">
-                        <span style="color: #94a3b8; font-size: 13px;">🏦 Ngân hàng:</span>
-                        <span style="color: #ffffff; font-size: 14px; font-weight: 600; float: right;">TPBank</span>
-                      </td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">🏦 Ngân hàng:</td>
+                      <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">TPBank</td>
                     </tr>
                     <tr>
-                      <td style="padding: 4px 0;">
-                        <span style="color: #94a3b8; font-size: 13px;">💳 Số tài khoản:</span>
-                        <span style="color: #ffffff; font-size: 14px; font-weight: 600; float: right;">00002939457</span>
-                      </td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">💳 Số tài khoản:</td>
+                      <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">00002939457</td>
                     </tr>
                     <tr>
-                      <td style="padding: 4px 0;">
-                        <span style="color: #94a3b8; font-size: 13px;">👤 Tên tài khoản:</span>
-                        <span style="color: #ffffff; font-size: 14px; font-weight: 600; float: right;">DO VAN DAT</span>
-                      </td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">👤 Tên tài khoản:</td>
+                      <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">DO VAN DAT</td>
                     </tr>
                   </table>
                 </div>
