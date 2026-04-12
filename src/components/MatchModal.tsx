@@ -174,13 +174,11 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
           {isRacket ? (
             /* === RACKET/TENNIS: Set-based scoring === */
             <div>
-              {/* Team names — same layout as score row */}
-              <div className="flex items-center justify-center gap-3 mb-2">
-                <span className="w-10 shrink-0"></span>
-                <span className="w-16 text-center text-sm font-semibold text-white truncate">{match.team1}</span>
-                <span className="text-xs text-slate-500">vs</span>
-                <span className="w-16 text-center text-sm font-semibold text-white truncate">{match.team2}</span>
-                <span className="w-5 shrink-0"></span>
+              {/* Team names — full width */}
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <span className="flex-1 text-center text-sm font-semibold text-white">{match.team1}</span>
+                <span className="text-xs text-slate-500 shrink-0">vs</span>
+                <span className="flex-1 text-center text-sm font-semibold text-white">{match.team2}</span>
               </div>
 
               {/* Set scores — centered layout */}
