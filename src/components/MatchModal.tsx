@@ -174,43 +174,47 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
           {isRacket ? (
             /* === RACKET/TENNIS: Set-based scoring === */
             <div>
-              {/* Team names — full width */}
-              <div className="flex items-center justify-center gap-3 mb-4">
-                <span className="flex-1 text-center text-sm font-semibold text-white">{match.team1}</span>
-                <span className="text-xs text-slate-500 shrink-0">vs</span>
-                <span className="flex-1 text-center text-sm font-semibold text-white">{match.team2}</span>
+              {/* Team names — 3-col: [spacer+team1 right] [vs center] [team2+spacer left] */}
+              <div className="flex items-center gap-3 mb-4">
+                <span className="flex-1 text-right text-sm font-semibold text-white">{match.team1}</span>
+                <span className="shrink-0 w-8 text-center text-xs text-slate-500">vs</span>
+                <span className="flex-1 text-left text-sm font-semibold text-white">{match.team2}</span>
               </div>
 
-              {/* Set scores — centered layout */}
+              {/* Set scores — same 3-col layout so "-" aligns with "vs" */}
               <div className="space-y-2">
                 {sets.slice(0, visibleSets).map((set, si) => {
                   const [w1Before, w2Before] = si > 0 ? getSetsWonUpTo(si - 1) : [0, 0];
                   const isSetDisabled = w1Before >= setsToWin || w2Before >= setsToWin;
 
                   return (
-                    <div key={si} className={`flex items-center justify-center gap-3 ${isSetDisabled ? 'opacity-40' : ''}`}>
-                      <span className="text-xs text-slate-500 w-10 shrink-0 text-right">Séc {si + 1}</span>
-                      <input
-                        ref={si === 0 ? set1Ref : undefined}
-                        type="number"
-                        min={0}
-                        value={set[0]}
-                        disabled={isSetDisabled}
-                        onChange={e => updateSet(si, 0, parseInt(e.target.value) || 0)}
-                        className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
-                      />
-                      <span className="text-slate-500 font-bold">-</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={set[1]}
-                        disabled={isSetDisabled}
-                        onChange={e => updateSet(si, 1, parseInt(e.target.value) || 0)}
-                        className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
-                      />
-                      <span className="text-xs w-5">
-                        {set[0] > set[1] ? '🟢' : set[1] > set[0] ? '🔴' : ''}
-                      </span>
+                    <div key={si} className={`flex items-center gap-3 ${isSetDisabled ? 'opacity-40' : ''}`}>
+                      <div className="flex-1 flex items-center justify-end gap-2">
+                        <span className="text-xs text-slate-500">Séc {si + 1}</span>
+                        <input
+                          ref={si === 0 ? set1Ref : undefined}
+                          type="number"
+                          min={0}
+                          value={set[0]}
+                          disabled={isSetDisabled}
+                          onChange={e => updateSet(si, 0, parseInt(e.target.value) || 0)}
+                          className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
+                        />
+                      </div>
+                      <span className="shrink-0 w-8 text-center text-slate-500 font-bold">-</span>
+                      <div className="flex-1 flex items-center justify-start gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          value={set[1]}
+                          disabled={isSetDisabled}
+                          onChange={e => updateSet(si, 1, parseInt(e.target.value) || 0)}
+                          className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
+                        />
+                        <span className="text-xs w-5">
+                          {set[0] > set[1] ? '🟢' : set[1] > set[0] ? '🔴' : ''}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
