@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import SetupForm from '@/components/SetupForm';
@@ -8,10 +8,12 @@ import { createTournament } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { SportType, TournamentFormat } from '@/types/tournament';
+import { X } from 'lucide-react';
 
 export default function CreatePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const [sessionError, setSessionError] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -41,8 +43,17 @@ export default function CreatePage() {
     } catch (e) {
       console.error('Error creating tournament:', e);
       const msg = e instanceof Error ? e.message : 'Unknown error';
-      alert(`Lỗi khi tạo giải đấu: ${msg}`);
+      if (msg.includes('row-level security') || msg.includes('security policy')) {
+        setSessionError(true);
+      } else {
+        setSessionError(true); // Show modal for any error
+      }
     }
+  };
+
+  const handleReLogin = async () => {
+    await signOut();
+    router.push('/auth/login');
   };
 
   const handleSignOut = async () => {
@@ -71,6 +82,45 @@ export default function CreatePage() {
         onSignOut={handleSignOut}
       />
       <SetupForm onSubmit={handleSubmit} />
+
+      {/* Session expired modal */}
+      {sessionError && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fadeIn"
+          onClick={() => setSessionError(false)}
+        >
+          <div
+            className="bg-slate-800 border border-white/10 rounded-2xl w-full max-w-md mx-4 shadow-2xl shadow-black/40 animate-scaleIn"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
+              <h3 className="text-white font-semibold">⚠️ Phiên đăng nhập hết hạn</h3>
+              <button onClick={() => setSessionError(false)} className="text-slate-400 hover:text-white transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-6 py-6">
+              <p className="text-slate-300 text-center text-[0.95rem]">
+                Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.
+              </p>
+            </div>
+            <div className="flex gap-3 px-6 py-4 border-t border-white/5 justify-end">
+              <button
+                onClick={() => setSessionError(false)}
+                className="px-5 py-2.5 rounded-xl border border-white/10 text-slate-300 hover:bg-white/5 transition-all text-sm font-medium"
+              >
+                Đóng
+              </button>
+              <button
+                onClick={handleReLogin}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-violet-600 text-white font-medium text-sm hover:from-violet-600 hover:to-violet-700 transition-all shadow-lg shadow-violet-500/20"
+              >
+                Đăng nhập lại
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
