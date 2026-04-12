@@ -60,17 +60,24 @@ export async function POST(req: NextRequest) {
                 <a href="${tournamentUrl}" style="display: inline-block; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 12px; font-size: 14px; font-weight: 600;">📊 Xem kết quả chi tiết</a>
               </div>
               
+              <!-- Thank You Section -->
+              <div style="text-align: center; margin-bottom: 24px;">
+                <p style="color: #e2e8f0; font-size: 15px; margin: 0 0 12px 0; font-weight: 600;">
+                  🎉 Chúc mừng giải đấu đã diễn ra thành công!
+                </p>
+                <p style="color: #94a3b8; font-size: 14px; margin: 0 0 12px 0; line-height: 1.6;">
+                  Cảm ơn bạn đã tin tưởng và sử dụng dịch vụ của chúng tôi.
+                </p>
+              </div>
+
               <!-- Divider -->
-              <hr style="border: none; border-top: 1px solid #334155; margin: 32px 0;" />
+              <hr style="border: none; border-top: 1px solid #334155; margin: 24px 0;" />
               
               <!-- Donate Section -->
               <div style="text-align: center;">
-                <p style="color: #94a3b8; font-size: 14px; margin: 0 0 16px 0;">
-                  <strong style="color: #e2e8f0;">☕ Ủng hộ Giải Đấu</strong>
-                </p>
-                <p style="color: #94a3b8; font-size: 13px; margin: 0 0 20px 0; line-height: 1.6;">
-                  Giải Đấu là công cụ miễn phí giúp bạn quản lý giải đấu dễ dàng.<br/>
-                  Nếu thấy hữu ích, bạn có thể ủng hộ chúng tôi:
+                <p style="color: #94a3b8; font-size: 14px; margin: 0 0 16px 0; line-height: 1.6;">
+                  Nếu dịch vụ của chúng tôi giúp ích cho bạn,<br/>
+                  hãy ủng hộ để chúng tôi tiếp tục phát triển nhé! ☕
                 </p>
                 
                 <!-- Bank info -->
