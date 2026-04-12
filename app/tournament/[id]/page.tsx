@@ -711,6 +711,10 @@ export default function TournamentPage() {
                             teamOrigin.set(standings[0].team, `Nhất bảng ${label}`);
                             teamOrigin.set(standings[1].team, `Nhì bảng ${label}`);
                           }
+                          // 3rd-place label for 3-group tournaments
+                          if (standings.length >= 3 && activeCategory.groups.length === 3) {
+                            teamOrigin.set(standings[2].team, `Ba bảng ${label}`);
+                          }
                         }
                       });
 
