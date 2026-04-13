@@ -81,26 +81,26 @@ export async function POST(req: NextRequest) {
                 </p>
                 
                 <!-- Bank info -->
-                <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 340px; margin-left: auto; margin-right: auto;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
-                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">🏦 Ngân hàng:</td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px; white-space: nowrap;">🏦 Ngân hàng:</td>
                       <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">TPBank</td>
                     </tr>
                     <tr>
-                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">💳 Số tài khoản:</td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px; white-space: nowrap;">💳 Số tài khoản:</td>
                       <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">00002939457</td>
                     </tr>
                     <tr>
-                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px;">👤 Tên tài khoản:</td>
+                      <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px; white-space: nowrap;">👤 Tên tài khoản:</td>
                       <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">DO VAN DAT</td>
                     </tr>
                   </table>
                 </div>
                 
                 <!-- QR Code -->
-                <div style="margin-bottom: 16px;">
-                  <img src="${qrUrl}" alt="QR Code TPBank" style="width: 200px; height: 200px; border-radius: 12px; border: 2px solid #334155;" />
+                <div style="margin-bottom: 16px; max-width: 340px; margin-left: auto; margin-right: auto;">
+                  <img src="${qrUrl}" alt="QR Code TPBank" style="width: 100%; border-radius: 12px; border: 2px solid #334155;" />
                 </div>
               </div>
             </td>
