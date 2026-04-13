@@ -4,12 +4,14 @@ import { useState, useRef, useEffect } from 'react';
 import { Zap, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 
 import { SportType, TournamentFormat } from '@/types/tournament';
+import { getKnockoutRoundNames } from '@/lib/tournament-logic';
 
 interface CategoryData {
   name: string;
   format: TournamentFormat;
   sportType: SportType;
   bestOf: number;
+  knockoutBestOf: Record<string, number>;
   numGroups: number;
   numTeams: number;
   hasThirdPlace: boolean;
@@ -25,6 +27,7 @@ interface SetupFormProps {
       format: TournamentFormat;
       sportType: SportType;
       bestOf: number;
+      knockoutBestOf: Record<string, number>;
       numGroups: number;
       teamsPerGroup: number;
       hasThirdPlace: boolean;
@@ -38,7 +41,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
   const [startDate, setStartDate] = useState('');
   const [location, setLocation] = useState('');
   const [categories, setCategories] = useState<CategoryData[]>([
-    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 1, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, hasThirdPlace: false },
   ]);
   const [expandedCat, setExpandedCat] = useState(0);
 
@@ -50,7 +53,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
     const newIdx = categories.length;
     setCategories(prev => [
       ...prev,
-      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 1, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, hasThirdPlace: false },
     ]);
     setExpandedCat(newIdx);
     newCatRef.current = newIdx;
@@ -92,6 +95,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
       format: cat.format,
       sportType: cat.sportType,
       bestOf: cat.bestOf,
+      knockoutBestOf: cat.knockoutBestOf,
       numGroups: cat.format === 'league_only' ? 1 : cat.format === 'knockout_only' ? 0 : cat.numGroups,
       teamsPerGroup: 0,
       hasThirdPlace: cat.format === 'league_only' ? false : cat.hasThirdPlace,
@@ -252,7 +256,9 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     {/* Best Of — only for racket */}
                     {cat.sportType === 'racket' && (
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Thể thức</label>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          {cat.format === 'knockout_only' ? 'Séc đấu (mặc định)' : 'Séc đấu vòng bảng'}
+                        </label>
                         <div className="grid grid-cols-3 gap-2">
                           {[1, 3, 5].map(bo => (
                             <button
@@ -370,6 +376,53 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                         </div>
                       </div>
                     )}
+
+                    {/* Per-round knockout BO — only for racket + cup formats */}
+                    {cat.sportType === 'racket' && cat.format !== 'league_only' && (() => {
+                      const knockoutRounds = cat.format === 'knockout_only'
+                        ? getKnockoutRoundNames(0, 'knockout_only', cat.numTeams)
+                        : getKnockoutRoundNames(cat.numGroups, 'group_knockout');
+                      if (knockoutRounds.length === 0) return null;
+                      return (
+                        <div>
+                          <label className="block text-sm font-medium text-slate-300 mb-2">Séc đấu vòng loại trực tiếp</label>
+                          <div className="space-y-2">
+                            {knockoutRounds.map(roundName => {
+                              const currentBo = cat.knockoutBestOf[roundName] ?? cat.bestOf;
+                              return (
+                                <div key={roundName} className="flex items-center gap-3">
+                                  <span className="text-xs text-slate-400 w-20 text-right shrink-0">{roundName}</span>
+                                  <div className="flex gap-1.5 flex-1">
+                                    {[1, 3, 5].map(bo => (
+                                      <button
+                                        key={bo}
+                                        type="button"
+                                        onClick={() => {
+                                          const updated = { ...cat.knockoutBestOf };
+                                          if (bo === cat.bestOf) {
+                                            delete updated[roundName];
+                                          } else {
+                                            updated[roundName] = bo;
+                                          }
+                                          updateCategory(catIdx, { knockoutBestOf: updated });
+                                        }}
+                                        className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all border text-center ${
+                                          currentBo === bo
+                                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                            : 'bg-slate-900/50 text-slate-500 border-white/10 hover:bg-white/5'
+                                        }`}
+                                      >
+                                        BO{bo}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Third place — Cup only */}
                     {cat.format !== 'league_only' && (

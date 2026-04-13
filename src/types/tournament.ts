@@ -25,6 +25,7 @@ export interface Category {
   has_third_place: boolean;
   sport_type: SportType;
   best_of: number; // 1, 3, or 5
+  knockout_best_of: Record<string, number> | null; // e.g. {"Tứ Kết":1,"Bán Kết":3,"Chung Kết":5}
   champion: string | null;
   sort_order: number;
   eliminated_third_group?: number | null;  // groupIdx of eliminated 3rd-place team (3-group tie)
@@ -56,6 +57,7 @@ export interface Match {
   penalty1: number | null;
   penalty2: number | null;
   sets: number[][] | null; // Racket: [[11,9],[8,11],[11,7]]
+  best_of: number | null; // Per-match BO override (NULL = inherit from category)
   played: boolean;
   winner: string | null;
 }

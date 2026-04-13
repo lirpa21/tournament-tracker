@@ -303,6 +303,25 @@ export function getRoundName(matchCount: number): string {
   }
 }
 
+/** Get knockout round names from number of groups or teams */
+export function getKnockoutRoundNames(numGroups: number, format: 'group_knockout' | 'knockout_only', numTeams?: number): string[] {
+  let qualified: number;
+  if (format === 'knockout_only') {
+    qualified = numTeams || 8;
+  } else {
+    // group_knockout: top 2 per group + extras for 3-group
+    qualified = numGroups <= 3 ? 8 : numGroups * 2;
+  }
+  const totalSlots = Math.pow(2, Math.ceil(Math.log2(Math.max(2, qualified))));
+  const rounds: string[] = [];
+  let n = totalSlots / 2;
+  while (n >= 1) {
+    rounds.push(getRoundName(n));
+    n = Math.floor(n / 2);
+  }
+  return rounds; // e.g. ["Tứ Kết", "Bán Kết", "Chung Kết"]
+}
+
 /**
  * Generate knockout bracket structure
  */

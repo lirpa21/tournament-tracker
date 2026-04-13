@@ -286,7 +286,7 @@ export default function TournamentPage() {
             round_name: 'Tứ kết',
             team1: m.team1, team2: m.team2,
             score1: null, score2: null, penalty1: null, penalty2: null,
-            sets: null, played: false, winner: null,
+                  sets: null, best_of: null, played: false, winner: null,
           });
         });
         // Semi-finals
@@ -298,7 +298,7 @@ export default function TournamentPage() {
             round_name: 'Bán kết',
             team1: null, team2: null,
             score1: null, score2: null, penalty1: null, penalty2: null,
-            sets: null, played: false, winner: null,
+                  sets: null, best_of: null, played: false, winner: null,
           });
         }
         // Final
@@ -309,7 +309,7 @@ export default function TournamentPage() {
           round_name: 'Chung kết',
           team1: null, team2: null,
           score1: null, score2: null, penalty1: null, penalty2: null,
-          sets: null, played: false, winner: null,
+                sets: null, best_of: null, played: false, winner: null,
         });
 
         const thirdPlacePreview = activeCategory.has_third_place ? {
@@ -319,7 +319,7 @@ export default function TournamentPage() {
           round_index: null, match_index: 0, round_name: 'Tranh Hạng 3',
           team1: null, team2: null,
           score1: null, score2: null, penalty1: null, penalty2: null,
-          sets: null, played: false, winner: null,
+                sets: null, best_of: null, played: false, winner: null,
         } : null;
 
         return { matches: previewMatches, thirdPlaceMatch: thirdPlacePreview };
@@ -422,7 +422,7 @@ export default function TournamentPage() {
       team2: m.team2,
       score1: null, score2: null,
       penalty1: null, penalty2: null,
-      sets: null, played: false, winner: null,
+            sets: null, best_of: null, played: false, winner: null,
     }));
 
     // Third place preview
@@ -438,7 +438,7 @@ export default function TournamentPage() {
       team1: null, team2: null,
       score1: null, score2: null,
       penalty1: null, penalty2: null,
-      sets: null, played: false, winner: null,
+            sets: null, best_of: null, played: false, winner: null,
     } : null;
 
     return { matches: previewMatches, thirdPlaceMatch: thirdPlacePreview };
@@ -856,7 +856,7 @@ export default function TournamentPage() {
             match={selectedMatch}
             showPenalty={selectedMatch?.type !== 'group'}
             sportType={activeCategory?.sport_type}
-            bestOf={activeCategory?.best_of}
+            bestOf={selectedMatch?.best_of ?? activeCategory?.best_of}
             onSave={handleSaveMatch}
             onClose={() => {
               setMatchModalOpen(false);

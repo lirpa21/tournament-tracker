@@ -171,7 +171,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                     <BracketMatch
                       match={cleanMatch}
                       isFinal={round.matches.length === 1}
-                      bestOf={bestOf}
+                      categoryBestOf={bestOf}
                       onClick={() => {
                         if (cleanMatch.team1 && cleanMatch.team2) onMatchClick(match);
                       }}
@@ -224,7 +224,8 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
   );
 }
 
-function BracketMatch({ match, isFinal, bestOf = 3, onClick }: { match: Match; isFinal: boolean; bestOf?: number; onClick: () => void }) {
+function BracketMatch({ match, isFinal, categoryBestOf = 3, onClick }: { match: Match; isFinal: boolean; categoryBestOf?: number; onClick: () => void }) {
+  const bestOf = match.best_of ?? categoryBestOf;
   const hasTeams = match.team1 && match.team2;
   let t1Class = '';
   let t2Class = '';

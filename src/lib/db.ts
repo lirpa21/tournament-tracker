@@ -11,6 +11,7 @@ export interface CategoryInput {
   hasThirdPlace: boolean;
   sportType: SportType;
   bestOf: number;
+  knockoutBestOf?: Record<string, number>;
   teams: string[];
 }
 
@@ -57,6 +58,7 @@ export async function createTournament(
         has_third_place: cat.hasThirdPlace,
         sport_type: cat.sportType,
         best_of: cat.bestOf,
+        knockout_best_of: Object.keys(cat.knockoutBestOf || {}).length > 0 ? cat.knockoutBestOf : null,
         sort_order: ci,
       })
       .select('id')
@@ -108,7 +110,7 @@ export async function startTournament(
   // Get category info
   const { data: category } = await supabase
     .from('categories')
-    .select('format, has_third_place')
+    .select('format, has_third_place, best_of, knockout_best_of')
     .eq('id', categoryId)
     .single();
 
@@ -119,19 +121,24 @@ export async function startTournament(
     const allTeams = groupedTeams.flatMap(g => g.teams);
     const { roundMatches } = generateDirectKnockoutMatches(allTeams);
 
-    const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => ({
-      tournament_id: tournamentId,
-      category_id: categoryId,
-      group_id: null,
-      type: 'knockout' as const,
-      round_index: m.roundIndex,
-      match_index: m.matchIndex,
-      round_name: m.roundName,
-      team1: m.team1,
-      team2: m.team2,
-      score1: null, score2: null, penalty1: null, penalty2: null,
-      sets: null, played: false, winner: null,
-    }));
+    const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => {
+      // Get per-round best_of from category knockout_best_of config
+      const kbo = (category as Record<string, unknown>).knockout_best_of as Record<string, number> | null;
+      const matchBestOf = kbo?.[m.roundName] ?? (category as Record<string, unknown>).best_of as number ?? null;
+      return {
+        tournament_id: tournamentId,
+        category_id: categoryId,
+        group_id: null,
+        type: 'knockout' as const,
+        round_index: m.roundIndex,
+        match_index: m.matchIndex,
+        round_name: m.roundName,
+        team1: m.team1,
+        team2: m.team2,
+        score1: null, score2: null, penalty1: null, penalty2: null,
+        sets: null, best_of: matchBestOf, played: false, winner: null,
+      };
+    });
 
     if (category.has_third_place) {
       knockoutInserts.push({
@@ -143,7 +150,7 @@ export async function startTournament(
         round_name: 'Tranh Hạng 3',
         team1: null, team2: null,
         score1: null, score2: null, penalty1: null, penalty2: null,
-        sets: null, played: false, winner: null,
+        sets: null, best_of: null, played: false, winner: null,
       });
     }
 
@@ -175,7 +182,7 @@ export async function startTournament(
           round_name: `Lượt ${pair.round}`,
           team1: pair.team1, team2: pair.team2,
           score1: null, score2: null, penalty1: null, penalty2: null,
-          sets: null, played: false, winner: null,
+          sets: null, best_of: null, played: false, winner: null,
         });
       });
     }
@@ -563,24 +570,29 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
   // Generate knockout matches
   const { roundMatches } = generateKnockoutMatches(qualified, catGroups.length);
 
-  const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => ({
-    tournament_id: tournamentId,
-    category_id: categoryId,
-    group_id: null,
-    type: 'knockout' as const,
-    round_index: m.roundIndex,
-    match_index: m.matchIndex,
-    round_name: m.roundName,
-    team1: m.team1,
-    team2: m.team2,
-    score1: null,
-    score2: null,
-    penalty1: null,
-    penalty2: null,
-    sets: null,
-    played: false,
-    winner: null,
-  }));
+  const knockoutInserts: Omit<Match, 'id'>[] = roundMatches.map(m => {
+    const kbo = category.knockout_best_of as Record<string, number> | null;
+    const matchBestOf = kbo?.[m.roundName] ?? category.best_of ?? null;
+    return {
+      tournament_id: tournamentId,
+      category_id: categoryId,
+      group_id: null,
+      type: 'knockout' as const,
+      round_index: m.roundIndex,
+      match_index: m.matchIndex,
+      round_name: m.roundName,
+      team1: m.team1,
+      team2: m.team2,
+      score1: null,
+      score2: null,
+      penalty1: null,
+      penalty2: null,
+      sets: null,
+      best_of: matchBestOf,
+      played: false,
+      winner: null,
+    };
+  });
 
   // Add third-place match if enabled
   if (category.has_third_place) {
@@ -599,6 +611,7 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
       penalty1: null,
       penalty2: null,
       sets: null,
+      best_of: null,
       played: false,
       winner: null,
     });

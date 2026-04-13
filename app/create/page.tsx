@@ -30,6 +30,7 @@ export default function CreatePage() {
       format: TournamentFormat;
       sportType: SportType;
       bestOf: number;
+      knockoutBestOf: Record<string, number>;
       numGroups: number;
       teamsPerGroup: number;
       hasThirdPlace: boolean;
