@@ -131,7 +131,10 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
     if (isRacket) {
       const [setsWon1, setsWon2] = getSetsWon();
       const activeSets = sets.filter(s => s[0] > 0 || s[1] > 0);
-      const winner = setsWon1 > setsWon2 ? match.team1 : setsWon2 > setsWon1 ? match.team2 : null;
+      // Only declare winner when a team reaches setsToWin (e.g. 2 for BO3, 3 for BO5)
+      let winner: string | null = null;
+      if (setsWon1 >= setsToWin) winner = match.team1;
+      else if (setsWon2 >= setsToWin) winner = match.team2;
       onSave(setsWon1, setsWon2, null, null, activeSets.length > 0 ? activeSets : null, winner);
     } else {
       const isTied = score1 === score2;
