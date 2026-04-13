@@ -76,8 +76,7 @@ export async function POST(req: NextRequest) {
               <!-- Donate Section -->
               <div style="text-align: center;">
                 <p style="color: #94a3b8; font-size: 14px; margin: 0 0 16px 0; line-height: 1.6;">
-                  Nếu dịch vụ của chúng tôi giúp ích cho bạn,<br/>
-                  hãy ủng hộ để chúng tôi tiếp tục phát triển nhé! ☕
+                  Nếu dịch vụ của chúng tôi góp một phần nhỏ vào thành công của giải đấu thì bạn có thể ủng hộ để chúng tôi tiếp tục phát triển nhé! ☕
                 </p>
                 
                 <!-- Bank info -->
