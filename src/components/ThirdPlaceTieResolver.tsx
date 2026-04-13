@@ -131,7 +131,8 @@ export default function ThirdPlaceTieResolver({
                       <td className="text-center py-2 px-2 text-slate-300">{c.stats.pointsWon || 0}</td>
                     </>
                   )}
-                  <td className="text-center py-2 px-2">
+                  <td className="py-2 px-2">
+                    <div className="flex justify-center">
                     {!saved ? (
                       <button
                         onClick={() => setSelectedGroup(c.groupIdx)}
@@ -150,6 +151,7 @@ export default function ThirdPlaceTieResolver({
                         <span className="text-emerald-400 font-medium">✓</span>
                       )
                     )}
+                    </div>
                   </td>
                 </tr>
               );
