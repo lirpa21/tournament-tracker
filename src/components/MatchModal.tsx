@@ -198,9 +198,8 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
                           ref={si === 0 ? set1Ref : undefined}
                           type="number"
                           min={0}
-                          value={set[0] === 0 && !touchedInputs.has(`${si}-0`) ? '' : set[0]}
+                          value={set[0] || ''}
                           disabled={isSetDisabled}
-                          onFocus={() => setTouchedInputs(prev => new Set(prev).add(`${si}-0`))}
                           onChange={e => updateSet(si, 0, parseInt(e.target.value) || 0)}
                           className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
                         />
@@ -210,9 +209,8 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
                         <input
                           type="number"
                           min={0}
-                          value={set[1] === 0 && !touchedInputs.has(`${si}-1`) ? '' : set[1]}
+                          value={set[1] || ''}
                           disabled={isSetDisabled}
-                          onFocus={() => setTouchedInputs(prev => new Set(prev).add(`${si}-1`))}
                           onChange={e => updateSet(si, 1, parseInt(e.target.value) || 0)}
                           className="w-16 h-10 text-center text-sm font-bold bg-slate-900/50 border border-white/10 rounded-lg text-white focus:border-violet-500 outline-none transition-all disabled:opacity-50"
                         />
