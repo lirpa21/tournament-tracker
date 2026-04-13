@@ -324,7 +324,25 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                             <button
                               key={bo}
                               type="button"
-                              onClick={() => updateCategory(catIdx, { bestOf: bo })}
+                              onClick={() => {
+                                // Pin knockout rounds that are currently inheriting from bestOf
+                                const oldBo = cat.bestOf;
+                                if (bo !== oldBo && cat.format !== 'league_only') {
+                                  const rounds = cat.format === 'knockout_only'
+                                    ? getKnockoutRoundNames(0, 'knockout_only', cat.numTeams)
+                                    : getKnockoutRoundNames(cat.numGroups, 'group_knockout');
+                                  const pinned = { ...cat.knockoutBestOf };
+                                  for (const r of rounds) {
+                                    if (!(r in pinned)) {
+                                      // Was inheriting oldBo → pin it
+                                      pinned[r] = oldBo;
+                                    }
+                                  }
+                                  updateCategory(catIdx, { bestOf: bo, knockoutBestOf: pinned });
+                                } else {
+                                  updateCategory(catIdx, { bestOf: bo });
+                                }
+                              }}
                               className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
                                 cat.bestOf === bo
                                   ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
