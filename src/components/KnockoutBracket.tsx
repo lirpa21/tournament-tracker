@@ -230,11 +230,11 @@ function BracketMatch({ match, isFinal, categoryBestOf = 3, onClick }: { match: 
   let t1Class = '';
   let t2Class = '';
 
-  if (match.played) {
+  if (match.played && match.winner) {
     if (match.winner === match.team1) {
       t1Class = 'bg-amber-500/10 border-amber-500/20';
       t2Class = 'opacity-50';
-    } else {
+    } else if (match.winner === match.team2) {
       t2Class = 'bg-amber-500/10 border-amber-500/20';
       t1Class = 'opacity-50';
     }
