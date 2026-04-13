@@ -47,7 +47,8 @@ export default function CreatePage() {
       if (msg.includes('row-level security') || msg.includes('security policy')) {
         setSessionError(true);
       } else {
-        setSessionError(true); // Show modal for any error
+        // Show actual error for debugging (not session error)
+        alert(`Lỗi tạo giải đấu: ${msg}`);
       }
     }
   };
