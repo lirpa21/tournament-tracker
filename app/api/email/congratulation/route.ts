@@ -79,8 +79,13 @@ export async function POST(req: NextRequest) {
                   Nếu dịch vụ của chúng tôi góp một phần nhỏ vào thành công của giải đấu thì bạn có thể ủng hộ để chúng tôi tiếp tục phát triển nhé! ☕
                 </p>
                 
+                <!-- QR Code -->
+                <div style="margin-bottom: 20px; max-width: 340px; margin-left: auto; margin-right: auto;">
+                  <img src="${qrUrl}" alt="QR Code TPBank" style="width: 100%; border-radius: 12px; border: 2px solid #334155;" />
+                </div>
+                
                 <!-- Bank info -->
-                <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 340px; margin-left: auto; margin-right: auto;">
+                <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; max-width: 340px; margin-left: auto; margin-right: auto;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                       <td style="padding: 6px 0; text-align: left; color: #94a3b8; font-size: 13px; white-space: nowrap;">🏦 Ngân hàng:</td>
@@ -95,11 +100,6 @@ export async function POST(req: NextRequest) {
                       <td style="padding: 6px 0; text-align: right; color: #ffffff; font-size: 14px; font-weight: 600;">DO VAN DAT</td>
                     </tr>
                   </table>
-                </div>
-                
-                <!-- QR Code -->
-                <div style="margin-bottom: 16px; max-width: 340px; margin-left: auto; margin-right: auto;">
-                  <img src="${qrUrl}" alt="QR Code TPBank" style="width: 100%; border-radius: 12px; border: 2px solid #334155;" />
                 </div>
               </div>
             </td>
