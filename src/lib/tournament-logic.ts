@@ -309,8 +309,12 @@ export function getKnockoutRoundNames(numGroups: number, format: 'group_knockout
   if (format === 'knockout_only') {
     qualified = numTeams || 8;
   } else {
-    // group_knockout: top 2 per group + extras for 3-group
-    qualified = numGroups <= 3 ? 8 : numGroups * 2;
+    // 2 groups: top2 = 4 teams
+    // 3 groups: top2 + 2 thirds = 8 teams
+    // 4+ groups: top2 each
+    if (numGroups === 2) qualified = 4;
+    else if (numGroups === 3) qualified = 8;
+    else qualified = numGroups * 2;
   }
   const totalSlots = Math.pow(2, Math.ceil(Math.log2(Math.max(2, qualified))));
   const rounds: string[] = [];
