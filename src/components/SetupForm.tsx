@@ -253,34 +253,6 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                       </div>
                     </div>
 
-                    {/* Best Of — only for racket */}
-                    {cat.sportType === 'racket' && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          {cat.format === 'knockout_only' ? 'Séc đấu (mặc định)' : 'Séc đấu vòng bảng'}
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {[1, 3, 5].map(bo => (
-                            <button
-                              key={bo}
-                              type="button"
-                              onClick={() => updateCategory(catIdx, { bestOf: bo })}
-                              className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
-                                cat.bestOf === bo
-                                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                                  : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
-                              }`}
-                            >
-                              BO{bo}
-                              <span className="block text-[0.65rem] text-slate-500 mt-0.5">
-                                {bo === 1 ? '1 séc' : `Thắng ${Math.ceil(bo / 2)}/${bo} séc`}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
                     {/* Format Selector — Level 1: Cup vs League */}
                     <div>
                       <label className="block text-sm font-medium text-slate-300 mb-2">Hạng mục thi đấu</label>
@@ -337,6 +309,34 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                           >
                             ⚡ Loại trực tiếp
                           </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Best Of — only for racket */}
+                    {cat.sportType === 'racket' && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          {cat.format === 'knockout_only' ? 'Séc đấu (mặc định)' : cat.format === 'league_only' ? 'Séc đấu' : 'Séc đấu vòng bảng'}
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[1, 3, 5].map(bo => (
+                            <button
+                              key={bo}
+                              type="button"
+                              onClick={() => updateCategory(catIdx, { bestOf: bo })}
+                              className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
+                                cat.bestOf === bo
+                                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                                  : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
+                              }`}
+                            >
+                              BO{bo}
+                              <span className="block text-[0.65rem] text-slate-500 mt-0.5">
+                                {bo === 1 ? '1 séc' : `Thắng ${Math.ceil(bo / 2)}/${bo} séc`}
+                              </span>
+                            </button>
+                          ))}
                         </div>
                       </div>
                     )}
