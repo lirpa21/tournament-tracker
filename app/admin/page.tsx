@@ -42,6 +42,7 @@ export default function AdminPage() {
   const [tournamentPage, setTournamentPage] = useState(1);
   const [tournamentTotal, setTournamentTotal] = useState(0);
   const [tournamentsLoading, setTournamentsLoading] = useState(false);
+  const [ownerFilter, setOwnerFilter] = useState('');
 
   // Confirm modal
   const [confirmAction, setConfirmAction] = useState<{
@@ -421,16 +422,28 @@ export default function AdminPage() {
         {/* Tournaments Tab */}
         {activeTab === 'tournaments' && (
           <div className="animate-fadeIn">
-            {/* Search */}
-            <div className="relative mb-6">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-              <input
-                type="text"
-                placeholder="Tìm theo tên giải đấu..."
-                value={tournamentSearch}
-                onChange={(e) => { setTournamentSearch(e.target.value); setTournamentPage(1); }}
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-800/50 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-violet-500/50"
-              />
+            {/* Search + Owner Filter */}
+            <div className="flex gap-3 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder="Tìm theo tên giải đấu..."
+                  value={tournamentSearch}
+                  onChange={(e) => { setTournamentSearch(e.target.value); setTournamentPage(1); }}
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-800/50 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-violet-500/50"
+                />
+              </div>
+              <select
+                value={ownerFilter}
+                onChange={(e) => { setOwnerFilter(e.target.value); setTournamentPage(1); }}
+                className="px-4 py-3 rounded-xl bg-slate-800/50 border border-white/10 text-sm text-white focus:outline-none focus:border-violet-500/50 appearance-none min-w-[180px]"
+              >
+                <option value="">Tất cả chủ sở hữu</option>
+                {[...new Set(tournaments.map(t => t.owner_email))].sort().map((email) => (
+                  <option key={email} value={email}>{email}</option>
+                ))}
+              </select>
             </div>
 
             {tournamentsLoading ? (
@@ -452,7 +465,7 @@ export default function AdminPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {tournaments.map((t) => {
+                      {tournaments.filter(t => !ownerFilter || t.owner_email === ownerFilter).map((t) => {
                         const status = t.champion
                           ? { label: 'Hoàn thành', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
                           : t.played_count > 0
