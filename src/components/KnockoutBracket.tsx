@@ -129,7 +129,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
               {round.matches.length === 1 && rounds.length > 1 ? `🏆 ${round.name}` : round.name}
             </div>
             <div className="flex flex-col justify-around h-[calc(100%-2rem)] gap-4 px-2">
-              {round.matches.map((match, mIdx) => {
+              {round.matches.map((match) => {
                 // Parse § labels for first-round matches (preview bracket)
                 const parseLabel = (name: string | null) => {
                   if (!name) return { display: null, label: null };

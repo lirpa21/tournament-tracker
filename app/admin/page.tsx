@@ -541,7 +541,7 @@ export default function AdminPage() {
                                 onChange={(e) => {
                                   setSelectedTournaments(prev => {
                                     const n = new Set(prev);
-                                    e.target.checked ? n.add(t.id) : n.delete(t.id);
+                                    if (e.target.checked) { n.add(t.id); } else { n.delete(t.id); }
                                     return n;
                                   });
                                 }}

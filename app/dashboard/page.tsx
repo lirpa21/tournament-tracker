@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Trophy, Plus, Calendar, Users, Swords, Crown, Trash2, Loader2 } from 'lucide-react';
+import { Trophy, Plus, Calendar, Users, Swords, Crown, Trash2 } from 'lucide-react';
 import Header from '@/components/Header';
 import { getUserTournaments, getCollaboratingTournaments, getTournamentStats, deleteTournament } from '@/lib/db';
 import { checkIsAdmin } from '@/lib/admin';

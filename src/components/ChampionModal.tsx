@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { X, PartyPopper } from 'lucide-react';
+import { PartyPopper } from 'lucide-react';
 
 interface ChampionModalProps {
   isOpen: boolean;

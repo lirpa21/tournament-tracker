@@ -22,7 +22,6 @@ export default function OTPFlow({ mode, onComplete }: OTPFlowProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [isAnimating, setIsAnimating] = useState(false);
 
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -35,15 +34,11 @@ export default function OTPFlow({ mode, onComplete }: OTPFlowProps) {
   const currentIdx = STEPS.indexOf(step);
   const prevIdx = STEPS.indexOf(prevStep);
 
-  // Transition step with animation
   const goToStep = (newStep: Step) => {
     setPrevStep(step);
-    setIsAnimating(true);
     // Small delay for the exit animation
     setTimeout(() => {
       setStep(newStep);
-      // Allow enter animation to complete
-      setTimeout(() => setIsAnimating(false), 400);
     }, 200);
   };
 

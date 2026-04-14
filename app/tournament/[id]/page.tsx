@@ -2,20 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { LayoutGrid, Trophy, Users, Share2, Check, Link, Settings } from 'lucide-react';
+import { LayoutGrid, Trophy, Users, Share2, Check, Settings } from 'lucide-react';
 import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
 import Header from '@/components/Header';
 import GroupCard from '@/components/GroupCard';
 import KnockoutBracket from '@/components/KnockoutBracket';
 import MatchModal from '@/components/MatchModal';
-import ConfirmModal from '@/components/ConfirmModal';
+
 import TeamSetup from '@/components/TeamSetup';
 import ChampionModal from '@/components/ChampionModal';
 import TournamentSettingsModal from '@/components/TournamentSettingsModal';
 import ExportMenu from '@/components/ExportMenu';
 import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
-import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, deleteTournament, resetCategoryTeams, resetThirdPlaceDecision, checkIsCollaborator } from '@/lib/db';
+import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';
@@ -35,7 +35,7 @@ export default function TournamentPage() {
   // Modal states
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [matchModalOpen, setMatchModalOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+
   const [championOpen, setChampionOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -69,7 +69,7 @@ export default function TournamentPage() {
   }, [loadTournament]);
 
   // Realtime: auto-reload when other users change matches/groups
-  const { suppressEcho } = useRealtimeTournament(tournamentId, loadTournament, user?.id);
+  const { suppressEcho } = useRealtimeTournament(tournamentId, loadTournament);
 
   // Check collaborator status
   useEffect(() => {
@@ -151,17 +151,7 @@ export default function TournamentPage() {
     }
   };
 
-  // Reset tournament — owner only
-  const handleReset = async () => {
-    if (!isOwner) return;
-    setConfirmOpen(false);
-    try {
-      await deleteTournament(tournamentId);
-      router.push('/dashboard');
-    } catch (e) {
-      console.error('Error deleting tournament:', e);
-    }
-  };
+
 
   const handleSignOut = async () => {
     await signOut();
@@ -595,12 +585,8 @@ export default function TournamentPage() {
             );
           }
 
-          // Check if no matches have been played yet
-          const allMatches = [
-            ...activeCategory.groups.flatMap(g => g.matches),
-            ...activeCategory.knockoutMatches,
-          ];
-          const hasAnyPlayed = allMatches.some(m => m.played);
+
+
 
           return (
             <>

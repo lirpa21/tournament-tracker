@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { Tournament, Match, TournamentFull, GroupWithMatches, CategoryFull, SportType, TournamentFormat, Standings } from '@/types/tournament';
-import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandings, calcStandingsBySport } from './tournament-logic';
+import { generateRoundRobin, generateKnockoutMatches, generateDirectKnockoutMatches, calcStandingsBySport } from './tournament-logic';
 
 // Types for category input
 export interface CategoryInput {

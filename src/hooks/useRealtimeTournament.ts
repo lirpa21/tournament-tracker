@@ -11,8 +11,7 @@ import { RealtimeChannel } from '@supabase/supabase-js';
  */
 export function useRealtimeTournament(
   tournamentId: string | null,
-  onUpdate: () => void,
-  selfUserId?: string | null
+  onUpdate: () => void
 ) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   // Track if we recently made a change (debounce to avoid double-reload)

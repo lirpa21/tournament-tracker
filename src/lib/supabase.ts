@@ -18,7 +18,6 @@ export function getSupabase(): SupabaseClient {
 }
 
 // Lazy export — only created on first actual use (not at import time)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const supabase = new Proxy({} as SupabaseClient, {
   get(_, prop) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

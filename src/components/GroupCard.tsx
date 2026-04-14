@@ -20,25 +20,6 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
   const isComplete = playedMatches === totalMatches;
   const isRacket = sportType === 'racket';
 
-  const getMatchScore = (match: Match): string => {
-    if (!match.played) return 'vs';
-    if (isRacket) {
-      const setsData = parseSets(match.sets);
-      if (setsData) {
-        // best_of=1: show set points directly (e.g. 21-15)
-        if (bestOf === 1 && setsData.length >= 1) {
-          return `${setsData[0][0]} - ${setsData[0][1]}`;
-        }
-        let s1 = 0, s2 = 0;
-        setsData.forEach((set: number[]) => {
-          if (set[0] > set[1]) s1++;
-          else if (set[1] > set[0]) s2++;
-        });
-        return `${s1} - ${s2}`;
-      }
-    }
-    return `${match.score1} - ${match.score2}`;
-  };
 
   const getMatchSets = (match: Match): number[][] | null => {
     if (!match.played || !isRacket) return null;
@@ -112,8 +93,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
             const sortedRounds = [...rounds.entries()].sort((a, b) => a[0] - b[0]);
             const hasRounds = sortedRounds.length > 0;
 
-            // Group letter from group name (e.g. "A", "B")
-            const groupLetter = group.name?.replace(/^Bảng\s*/i, '').trim() || '?';
+
 
             const renderMatch = (match: Match, label?: string) => {
               const isWinner1 = match.played && match.winner === match.team1;
@@ -209,7 +189,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
                       <div className="flex-1 h-px bg-white/5" />
                     </div>
                     <div className="space-y-2">
-                      {roundMatches.map((m, mIdx) => {
+                      {roundMatches.map((m) => {
                         matchCounter++;
                         const label = `Trận ${matchCounter}`;
                         return renderMatch(m, label);

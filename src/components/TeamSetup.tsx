@@ -426,7 +426,6 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
             <BracketPreview
               rounds={rounds}
               hasThirdPlace={category.has_third_place}
-              categoryId={category.id}
               isOwner={isOwner}
               numGroups={numGroups}
               onToggleThirdPlace={async (val) => {
@@ -445,10 +444,9 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
 type BracketMatch = { team1: string; team2: string };
 type BracketRound = { name: string; matches: BracketMatch[] };
 
-function BracketPreview({ rounds, hasThirdPlace, categoryId, isOwner, numGroups, onToggleThirdPlace }: {
+function BracketPreview({ rounds, hasThirdPlace, isOwner, numGroups, onToggleThirdPlace }: {
   rounds: BracketRound[];
   hasThirdPlace: boolean;
-  categoryId: string;
   isOwner: boolean;
   numGroups: number;
   onToggleThirdPlace: (val: boolean) => Promise<void>;

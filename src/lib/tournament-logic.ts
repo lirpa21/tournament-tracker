@@ -351,7 +351,6 @@ export function generateKnockoutMatches(
     const t3Groups = thirdPlaces.map(t => t.groupIdx);
     const hasA3 = t3Groups.includes(0);
     const hasB3 = t3Groups.includes(1);
-    const hasC3 = t3Groups.includes(2);
 
     if (!hasA3) {
       // 3rds from B,C — A group strongest → A1 gets 3rd (easier draw)
