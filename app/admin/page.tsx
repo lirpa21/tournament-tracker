@@ -43,6 +43,7 @@ export default function AdminPage() {
   const [tournamentTotal, setTournamentTotal] = useState(0);
   const [tournamentsLoading, setTournamentsLoading] = useState(false);
   const [ownerFilter, setOwnerFilter] = useState('');
+  const [selectedTournaments, setSelectedTournaments] = useState<Set<string>>(new Set());
 
   // Confirm modal
   const [confirmAction, setConfirmAction] = useState<{
@@ -117,6 +118,7 @@ export default function AdminPage() {
       onConfirm: async () => {
         await adminDeleteTournament(t.id);
         setConfirmAction(null);
+        setSelectedTournaments(prev => { const n = new Set(prev); n.delete(t.id); return n; });
         loadTournaments();
         loadStats();
       },
@@ -452,10 +454,69 @@ export default function AdminPage() {
               </div>
             ) : (
               <>
+                {/* Bulk action bar */}
+                {selectedTournaments.size > 0 && (
+                  <div className="flex items-center gap-3 mb-4 px-4 py-3 rounded-xl bg-violet-500/10 border border-violet-500/20">
+                    <span className="text-sm text-violet-300 font-medium">Đã chọn {selectedTournaments.size} giải đấu</span>
+                    <button
+                      onClick={() => {
+                        const names = tournaments.filter(t => selectedTournaments.has(t.id)).map(t => t.name);
+                        setConfirmAction({
+                          message: `Xoá ${names.length} giải đấu?\n${names.join(', ')}\n\nHành động này không thể hoàn tác.`,
+                          onConfirm: async () => {
+                            for (const id of selectedTournaments) {
+                              await adminDeleteTournament(id);
+                            }
+                            setSelectedTournaments(new Set());
+                            setConfirmAction(null);
+                            loadTournaments();
+                            loadStats();
+                          },
+                        });
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Xoá đã chọn
+                    </button>
+                    <button
+                      onClick={() => setSelectedTournaments(new Set())}
+                      className="ml-auto text-xs text-slate-400 hover:text-white transition-colors"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                )}
+
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-white/5">
+                        <th className="py-3 px-2 w-10">
+                          <input
+                            type="checkbox"
+                            checked={(() => {
+                              const visible = tournaments.filter(t => !ownerFilter || t.owner_email === ownerFilter);
+                              return visible.length > 0 && visible.every(t => selectedTournaments.has(t.id));
+                            })()}
+                            onChange={(e) => {
+                              const visible = tournaments.filter(t => !ownerFilter || t.owner_email === ownerFilter);
+                              if (e.target.checked) {
+                                setSelectedTournaments(prev => {
+                                  const n = new Set(prev);
+                                  visible.forEach(t => n.add(t.id));
+                                  return n;
+                                });
+                              } else {
+                                setSelectedTournaments(prev => {
+                                  const n = new Set(prev);
+                                  visible.forEach(t => n.delete(t.id));
+                                  return n;
+                                });
+                              }
+                            }}
+                            className="w-4 h-4 rounded border-white/20 bg-slate-800 text-violet-500 focus:ring-violet-500/30 cursor-pointer"
+                          />
+                        </th>
                         <th className="text-left py-3 px-4 text-slate-500 font-medium">Tên giải đấu</th>
                         <th className="text-left py-3 px-4 text-slate-500 font-medium">Chủ sở hữu</th>
                         <th className="text-center py-3 px-4 text-slate-500 font-medium">Trận đấu</th>
@@ -472,7 +533,21 @@ export default function AdminPage() {
                           ? { label: 'Đang diễn ra', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' }
                           : { label: 'Chưa bắt đầu', color: 'bg-slate-500/10 text-slate-400 border-slate-500/20' };
                         return (
-                          <tr key={t.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                          <tr key={t.id} className={`border-b border-white/5 hover:bg-white/[0.02] transition-colors ${selectedTournaments.has(t.id) ? 'bg-violet-500/5' : ''}`}>
+                            <td className="py-3 px-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedTournaments.has(t.id)}
+                                onChange={(e) => {
+                                  setSelectedTournaments(prev => {
+                                    const n = new Set(prev);
+                                    e.target.checked ? n.add(t.id) : n.delete(t.id);
+                                    return n;
+                                  });
+                                }}
+                                className="w-4 h-4 rounded border-white/20 bg-slate-800 text-violet-500 focus:ring-violet-500/30 cursor-pointer"
+                              />
+                            </td>
                             <td className="py-3 px-4">
                               <Link href={`/tournament/${t.id}`} className="text-white hover:text-violet-400 transition-colors flex items-center gap-1.5">
                                 {t.name}
