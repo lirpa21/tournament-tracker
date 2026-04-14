@@ -491,7 +491,7 @@ export default function AdminPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-white/5">
-                        <th className="py-3 px-2 w-10">
+                        <th className="text-left py-3 px-4 w-10">
                           <input
                             type="checkbox"
                             checked={(() => {
@@ -534,7 +534,7 @@ export default function AdminPage() {
                           : { label: 'Chưa bắt đầu', color: 'bg-slate-500/10 text-slate-400 border-slate-500/20' };
                         return (
                           <tr key={t.id} className={`border-b border-white/5 hover:bg-white/[0.02] transition-colors ${selectedTournaments.has(t.id) ? 'bg-violet-500/5' : ''}`}>
-                            <td className="py-3 px-2">
+                            <td className="py-3 px-4 w-10">
                               <input
                                 type="checkbox"
                                 checked={selectedTournaments.has(t.id)}
