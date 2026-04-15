@@ -129,6 +129,10 @@ export function optimizeScheduleOrder(
   const matchTeams: [number, number][] = pairs.map(p => [teamIdx.get(p.team1)!, teamIdx.get(p.team2)!]);
 
   // Score a complete ordering — lower is better (fairer gaps)
+  // Two-level scoring:
+  //   primary: sum of (gap - idealGap)² across all gaps (minimize total deviation)
+  //   secondary: max(teamGapSum) - min(teamGapSum) (spread unfairness evenly between teams)
+  // Combined: primary * 1000 + secondary
   function scoreSolution(order: number[]): number {
     const positions: number[][] = Array.from({ length: numTeams }, () => []);
     order.forEach((mIdx, pos) => {
@@ -137,15 +141,20 @@ export function optimizeScheduleOrder(
       positions[t2].push(pos);
     });
 
-    let score = 0;
+    let primary = 0;
+    const teamGapSums: number[] = [];
     for (let t = 0; t < numTeams; t++) {
       const pos = positions[t];
+      let teamSum = 0;
       for (let i = 1; i < pos.length; i++) {
         const gap = pos[i] - pos[i - 1] - 1;
-        score += (gap - idealGap) * (gap - idealGap);
+        primary += (gap - idealGap) * (gap - idealGap);
+        teamSum += gap;
       }
+      teamGapSums.push(teamSum);
     }
-    return score;
+    const secondary = Math.max(...teamGapSums) - Math.min(...teamGapSums);
+    return primary * 1000 + secondary;
   }
 
   // Multi-start backtracking: try each match as first, DFS from there
