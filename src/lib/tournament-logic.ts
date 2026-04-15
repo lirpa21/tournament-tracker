@@ -101,11 +101,6 @@ export function optimizeScheduleOrder(
   const total = pairs.length;
   if (total <= 2) return pairs;
 
-  // Determine matches per round from original data
-  const roundCounts = new Map<number, number>();
-  pairs.forEach(p => roundCounts.set(p.round, (roundCounts.get(p.round) || 0) + 1));
-  const matchesPerRound = roundCounts.get(1) || 1;
-
   // Collect all teams
   const teamSet = new Set<string>();
   pairs.forEach(p => { teamSet.add(p.team1); teamSet.add(p.team2); });
@@ -204,9 +199,27 @@ export function optimizeScheduleOrder(
 
   if (bestResult) {
     const finalResult = bestResult as number[];
+
+    // Greedy round assignment: ensure no team plays twice in the same round
+    const roundAssignments: number[] = [];
+    let currentRound = 1;
+    let teamsInRound = new Set<string>();
+
+    for (const idx of finalResult) {
+      const m = pairs[idx];
+      // If either team already plays in this round, start a new round
+      if (teamsInRound.has(m.team1) || teamsInRound.has(m.team2)) {
+        currentRound++;
+        teamsInRound = new Set();
+      }
+      teamsInRound.add(m.team1);
+      teamsInRound.add(m.team2);
+      roundAssignments.push(currentRound);
+    }
+
     return finalResult.map((idx, i) => ({
       ...pairs[idx],
-      round: Math.floor(i / matchesPerRound) + 1,
+      round: roundAssignments[i],
     }));
   }
 
