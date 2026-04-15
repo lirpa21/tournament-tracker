@@ -359,6 +359,8 @@ export async function getTournament(id: string): Promise<TournamentFull | null> 
 
 /**
  * Save match result
+ * For knockout matches, only marks as "played" when a winner is determined.
+ * For group matches, any score entry counts as played (ties are valid).
  */
 export async function saveMatchResult(
   matchId: string,
@@ -367,8 +369,13 @@ export async function saveMatchResult(
   penalty1: number | null,
   penalty2: number | null,
   winner: string | null,
-  sets: number[][] | null = null
+  sets: number[][] | null = null,
+  matchType: 'group' | 'knockout' = 'group'
 ): Promise<void> {
+  // Knockout matches are only "played" when they have a definitive winner
+  // Group matches are always "played" once scores are entered
+  const played = matchType === 'group' || winner !== null;
+
   const { error } = await supabase
     .from('matches')
     .update({
@@ -377,7 +384,7 @@ export async function saveMatchResult(
       penalty1,
       penalty2,
       sets: sets || null,
-      played: true,
+      played,
       winner,
     })
     .eq('id', matchId);

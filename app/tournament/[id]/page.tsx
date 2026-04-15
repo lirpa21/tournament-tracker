@@ -116,7 +116,7 @@ export default function TournamentPage() {
       }
 
       suppressEcho(); // Prevent realtime echo from reloading
-      await saveMatchResult(selectedMatch.id, score1, score2, penalty1, penalty2, matchWinner, sets);
+      await saveMatchResult(selectedMatch.id, score1, score2, penalty1, penalty2, matchWinner, sets, selectedMatch.type as 'group' | 'knockout');
 
       if (selectedMatch.type === 'knockout' && matchWinner && selectedMatch.round_index !== null) {
         const loser = matchWinner === selectedMatch.team1 ? selectedMatch.team2! : selectedMatch.team1!;
