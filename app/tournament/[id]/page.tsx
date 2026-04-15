@@ -653,9 +653,10 @@ export default function TournamentPage() {
                   </div>
                 )}
 
-                {/* Mobile: group tab selector (visible only on small screens, only if >1 group) */}
+                {/* Mobile: group tab selector — sticky at top when scrolling */}
                 {activeCategory.groups.length > 1 && (
-                  <div className="flex md:hidden gap-2 mb-4 overflow-x-auto pb-2 -mx-1 px-1 sticky top-0 z-30 bg-[#0a0e1a]/95 backdrop-blur-md py-3 -mt-2">
+                  <div className="md:hidden mb-4 -mt-2 -mx-6 px-6 py-3 bg-[#0a0e1a]" style={{ position: 'sticky', top: 0, zIndex: 30 }}>
+                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
                     {activeCategory.groups.map((group, idx) => {
                       const label = group.name.replace('Bảng ', '');
                       const isActive = mobileGroupIdx === idx;
@@ -673,6 +674,7 @@ export default function TournamentPage() {
                         </button>
                       );
                     })}
+                    </div>
                   </div>
                 )}
 
