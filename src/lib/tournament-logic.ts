@@ -65,12 +65,63 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
     }
   }
 
-  // Assign new round numbers, filtering out BYE matches
-  roundOrder.forEach((origRound, newIdx) => {
-    const rm = fullRoundMatches.get(origRound)!;
-    rm.forEach(m => {
-      if (m.team1 === '__BYE__' || m.team2 === '__BYE__') return; // skip BYE
-      matches.push({ team1: m.team1, team2: m.team2, round: newIdx + 1 });
+  // Build rounds, filtering out BYE matches
+  const rounds: { team1: string; team2: string }[][] = [];
+  roundOrder.forEach((origRound) => {
+    const rm = fullRoundMatches.get(origRound)!
+      .filter(m => m.team1 !== '__BYE__' && m.team2 !== '__BYE__');
+    if (rm.length > 0) rounds.push(rm);
+  });
+
+  // For 5+ teams: reorder matches WITHIN each round to avoid back-to-back
+  // at round boundaries. Keeps round structure intact (equal matches per round).
+  if (n >= 5) {
+    let lastMatch: { team1: string; team2: string } | null = null;
+
+    for (let r = 0; r < rounds.length; r++) {
+      const round = rounds[r];
+
+      if (lastMatch) {
+        // Find best ordering: put matches that DON'T conflict with lastMatch first
+        const conflictsWithLast = (m: { team1: string; team2: string }) =>
+          m.team1 === lastMatch!.team1 || m.team1 === lastMatch!.team2 ||
+          m.team2 === lastMatch!.team1 || m.team2 === lastMatch!.team2;
+
+        // Greedy: build order by always picking a non-conflicting match next
+        const ordered: { team1: string; team2: string }[] = [];
+        const used = new Array(round.length).fill(false);
+        let prev = lastMatch;
+
+        for (let step = 0; step < round.length; step++) {
+          // Try to find a match that doesn't conflict with prev
+          let bestIdx = -1;
+          for (let i = 0; i < round.length; i++) {
+            if (used[i]) continue;
+            const conflicts = prev &&
+              (round[i].team1 === prev.team1 || round[i].team1 === prev.team2 ||
+               round[i].team2 === prev.team1 || round[i].team2 === prev.team2);
+            if (!conflicts) { bestIdx = i; break; }
+          }
+          // If all conflict, just take the first unused
+          if (bestIdx === -1) {
+            bestIdx = used.findIndex(u => !u);
+          }
+          used[bestIdx] = true;
+          ordered.push(round[bestIdx]);
+          prev = round[bestIdx];
+        }
+
+        rounds[r] = ordered;
+      }
+
+      lastMatch = rounds[r][rounds[r].length - 1];
+    }
+  }
+
+  // Flatten rounds into match list
+  rounds.forEach((round, rIdx) => {
+    round.forEach(m => {
+      matches.push({ team1: m.team1, team2: m.team2, round: rIdx + 1 });
     });
   });
 
