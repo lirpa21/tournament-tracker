@@ -31,6 +31,7 @@ export default function TournamentPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'groups' | 'knockout' | 'setup'>('groups');
   const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
+  const [mobileGroupIdx, setMobileGroupIdx] = useState(0);
 
   // Modal states
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
@@ -551,7 +552,7 @@ export default function TournamentPage() {
             {tournament.categories.map((cat, idx) => (
               <button
                 key={cat.id}
-                onClick={() => { setActiveCategoryIdx(idx); setActiveTab('groups'); }}
+                onClick={() => { setActiveCategoryIdx(idx); setActiveTab('groups'); setMobileGroupIdx(0); }}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
                   activeCategoryIdx === idx
                     ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30 shadow-lg shadow-violet-500/10'
@@ -651,8 +652,33 @@ export default function TournamentPage() {
                     />
                   </div>
                 )}
+
+                {/* Mobile: group tab selector (visible only on small screens, only if >1 group) */}
+                {activeCategory.groups.length > 1 && (
+                  <div className="flex md:hidden gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1">
+                    {activeCategory.groups.map((group, idx) => {
+                      const label = group.name.replace('Bảng ', '');
+                      const isActive = mobileGroupIdx === idx;
+                      return (
+                        <button
+                          key={group.id}
+                          onClick={() => setMobileGroupIdx(idx)}
+                          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                            isActive
+                              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-lg shadow-violet-500/10'
+                              : 'bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 hover:text-slate-300'
+                          }`}
+                        >
+                          Bảng {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Desktop: show all groups in grid */}
                 <div ref={contentRef}
-                  className={`group-grid ${
+                  className={`hidden md:grid group-grid ${
                     activeCategory.groups.length >= 4 ? 'cols-4' :
                     activeCategory.groups.length === 3 ? 'cols-3' :
                     activeCategory.groups.length === 2 ? 'cols-2' : ''
@@ -670,6 +696,36 @@ export default function TournamentPage() {
                     />
                   ))}
                 </div>
+
+                {/* Mobile: show only selected group */}
+                <div className="md:hidden" ref={activeCategory.groups.length <= 1 ? contentRef : undefined}>
+                  {activeCategory.groups.length <= 1 ? (
+                    activeCategory.groups.map(group => (
+                      <GroupCard
+                        key={group.id}
+                        group={group}
+                        sportType={activeCategory.sport_type}
+                        bestOf={activeCategory.best_of}
+                        onMatchClick={handleMatchClick}
+                        isOwner={canEdit}
+                        onTieResolved={loadTournament}
+                      />
+                    ))
+                  ) : (
+                    activeCategory.groups[mobileGroupIdx] && (
+                      <GroupCard
+                        key={activeCategory.groups[mobileGroupIdx].id}
+                        group={activeCategory.groups[mobileGroupIdx]}
+                        sportType={activeCategory.sport_type}
+                        bestOf={activeCategory.best_of}
+                        onMatchClick={handleMatchClick}
+                        isOwner={canEdit}
+                        onTieResolved={loadTournament}
+                      />
+                    )
+                  )}
+                </div>
+
                 </>
               )}
 
