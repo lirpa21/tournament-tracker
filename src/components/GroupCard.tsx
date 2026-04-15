@@ -38,7 +38,7 @@ export default function GroupCard({ group, sportType = 'football', bestOf = 3, o
           <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center text-xs font-bold text-violet-300">
             {group.name.replace('Bảng ', '')}
           </span>
-          <h3 className="text-white font-semibold">{group.name}</h3>
+          <h3 className="text-white font-semibold uppercase tracking-wide text-sm">Bảng xếp hạng</h3>
         </div>
         <span className={`px-3 py-1 text-xs font-semibold rounded-full ${
           isComplete
