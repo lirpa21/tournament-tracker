@@ -85,9 +85,15 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
 }
 
 /**
- * Reorder matches so no team plays in two consecutive matches.
- * Uses backtracking DFS to find a valid order.
- * After reordering, reassigns round numbers based on position.
+ * Reorder matches so no team plays two consecutive matches,
+ * AND distribute rest gaps as fairly as possible across all teams.
+ *
+ * Scoring: for each team, compute gaps between consecutive matches.
+ * Ideal gap = totalRest / numGaps (e.g. 2.0 for 5 teams in 10 matches).
+ * Score = Σ (gap - idealGap)² across all teams. Lower = fairer.
+ *
+ * Uses backtracking DFS to enumerate valid orderings and keeps the best.
+ * Caps exploration at MAX_NODES to stay fast for larger groups.
  */
 export function optimizeScheduleOrder(
   pairs: { team1: string; team2: string; round: number }[]
@@ -100,58 +106,102 @@ export function optimizeScheduleOrder(
   pairs.forEach(p => roundCounts.set(p.round, (roundCounts.get(p.round) || 0) + 1));
   const matchesPerRound = roundCounts.get(1) || 1;
 
+  // Collect all teams
+  const teamSet = new Set<string>();
+  pairs.forEach(p => { teamSet.add(p.team1); teamSet.add(p.team2); });
+  const teams = [...teamSet];
+  const numTeams = teams.length;
+
+  // Each team plays (numTeams - 1) matches out of total
+  const matchesPerTeam = numTeams - 1;
+  const idealGap = (total - matchesPerTeam) / Math.max(matchesPerTeam - 1, 1);
+
   // Check if two matches conflict (share a team)
-  const conflictsWithPrev = (prevIdx: number, currIdx: number): boolean => {
-    const prev = pairs[prevIdx];
-    const curr = pairs[currIdx];
-    return prev.team1 === curr.team1 || prev.team1 === curr.team2
-        || prev.team2 === curr.team1 || prev.team2 === curr.team2;
+  const conflicts = (a: number, b: number): boolean => {
+    const pa = pairs[a], pb = pairs[b];
+    return pa.team1 === pb.team1 || pa.team1 === pb.team2
+        || pa.team2 === pb.team1 || pa.team2 === pb.team2;
   };
 
-  // Backtracking DFS with "most constrained first" heuristic
-  const used = new Array(total).fill(false);
-  const result: number[] = [];
+  // Precompute: which teams are in each match (as indices)
+  const teamIdx = new Map<string, number>();
+  teams.forEach((t, i) => teamIdx.set(t, i));
+  const matchTeams: [number, number][] = pairs.map(p => [teamIdx.get(p.team1)!, teamIdx.get(p.team2)!]);
 
-  // Precompute conflict adjacency for heuristic ordering
-  const conflictCount = new Array(total).fill(0);
-  for (let i = 0; i < total; i++) {
-    for (let j = i + 1; j < total; j++) {
-      if (conflictsWithPrev(i, j)) {
-        conflictCount[i]++;
-        conflictCount[j]++;
+  // Score a complete ordering — lower is better (fairer gaps)
+  function scoreSolution(order: number[]): number {
+    const positions: number[][] = Array.from({ length: numTeams }, () => []);
+    order.forEach((mIdx, pos) => {
+      const [t1, t2] = matchTeams[mIdx];
+      positions[t1].push(pos);
+      positions[t2].push(pos);
+    });
+
+    let score = 0;
+    for (let t = 0; t < numTeams; t++) {
+      const pos = positions[t];
+      for (let i = 1; i < pos.length; i++) {
+        const gap = pos[i] - pos[i - 1] - 1;
+        score += (gap - idealGap) * (gap - idealGap);
       }
     }
+    return score;
   }
 
-  // Sorted indices: try most constrained matches first (most conflicts)
-  const sortedIndices = Array.from({ length: total }, (_, i) => i)
-    .sort((a, b) => conflictCount[b] - conflictCount[a]);
+  // Multi-start backtracking: try each match as first, DFS from there
+  let bestScore = Infinity;
+  let bestResult: number[] | null = null;
+  const MAX_NODES_PER_START = Math.max(2000, Math.floor(50000 / total));
 
-  function solve(): boolean {
-    if (result.length === total) return true;
+  for (let startIdx = 0; startIdx < total; startIdx++) {
+    const used = new Array(total).fill(false);
+    const result: number[] = [];
+    let nodesExplored = 0;
 
-    for (const i of sortedIndices) {
-      if (used[i]) continue;
-      if (result.length > 0 && conflictsWithPrev(result[result.length - 1], i)) continue;
+    function solve(): void {
+      if (nodesExplored >= MAX_NODES_PER_START) return;
 
-      used[i] = true;
-      result.push(i);
-      if (solve()) return true;
-      result.pop();
-      used[i] = false;
+      if (result.length === total) {
+        nodesExplored++;
+        const score = scoreSolution(result);
+        if (score < bestScore) {
+          bestScore = score;
+          bestResult = [...result];
+        }
+        return;
+      }
+
+      for (let i = 0; i < total; i++) {
+        if (nodesExplored >= MAX_NODES_PER_START) return;
+        if (used[i]) continue;
+        if (result.length > 0 && conflicts(result[result.length - 1], i)) continue;
+
+        used[i] = true;
+        result.push(i);
+        solve();
+        result.pop();
+        used[i] = false;
+      }
     }
-    return false;
+
+    // Start with this match
+    used[startIdx] = true;
+    result.push(startIdx);
+    solve();
+
+    // Early exit if perfect score found
+    if (bestScore === 0) break;
   }
 
-  if (solve()) {
-    // Reassign round numbers based on new position
-    return result.map((idx, i) => ({
+  if (bestResult) {
+    const finalResult = bestResult as number[];
+    return finalResult.map((idx, i) => ({
       ...pairs[idx],
       round: Math.floor(i / matchesPerRound) + 1,
     }));
   }
 
-  // Fallback: return original order if no solution (shouldn't happen for 5+ teams)
+  // Fallback: return original order
   return pairs;
 }
 
