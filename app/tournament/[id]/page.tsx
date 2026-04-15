@@ -6,6 +6,7 @@ import { LayoutGrid, Trophy, Users, Share2, Check, Settings } from 'lucide-react
 import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
 import Header from '@/components/Header';
 import GroupCard from '@/components/GroupCard';
+import MobileGroupTabs from '@/components/MobileGroupTabs';
 import KnockoutBracket from '@/components/KnockoutBracket';
 import MatchModal from '@/components/MatchModal';
 
@@ -653,30 +654,11 @@ export default function TournamentPage() {
                   </div>
                 )}
 
-                {/* Mobile: group tab selector — sticky at top when scrolling */}
-                {activeCategory.groups.length > 1 && (
-                  <div className="md:hidden mb-4 -mt-2 -mx-6 px-6 py-3 bg-[#0a0e1a]" style={{ position: 'sticky', top: 0, zIndex: 30 }}>
-                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                    {activeCategory.groups.map((group, idx) => {
-                      const label = group.name.replace('Bảng ', '');
-                      const isActive = mobileGroupIdx === idx;
-                      return (
-                        <button
-                          key={group.id}
-                          onClick={() => setMobileGroupIdx(idx)}
-                          className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                            isActive
-                              ? 'bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-lg shadow-violet-500/10'
-                              : 'bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 hover:text-slate-300'
-                          }`}
-                        >
-                          Bảng {label}
-                        </button>
-                      );
-                    })}
-                    </div>
-                  </div>
-                )}
+                <MobileGroupTabs
+                  groups={activeCategory.groups}
+                  activeIndex={mobileGroupIdx}
+                  onSelect={setMobileGroupIdx}
+                />
 
                 {/* Desktop: show all groups in grid */}
                 <div ref={contentRef}
