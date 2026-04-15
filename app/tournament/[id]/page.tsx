@@ -655,7 +655,7 @@ export default function TournamentPage() {
 
                 {/* Mobile: group tab selector (visible only on small screens, only if >1 group) */}
                 {activeCategory.groups.length > 1 && (
-                  <div className="flex md:hidden gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1">
+                  <div className="flex md:hidden gap-2 mb-4 overflow-x-auto pb-2 -mx-1 px-1 sticky top-0 z-30 bg-[#0a0e1a]/95 backdrop-blur-md py-3 -mt-2">
                     {activeCategory.groups.map((group, idx) => {
                       const label = group.name.replace('Bảng ', '');
                       const isActive = mobileGroupIdx === idx;
