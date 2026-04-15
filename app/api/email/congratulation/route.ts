@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy init — avoid crash during build when env var is not available
+let _resend: Resend | null = null;
+function getResend() {
+  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
+  return _resend;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -124,7 +129,7 @@ export async function POST(req: NextRequest) {
 </body>
 </html>`;
 
-    const { error } = await resend.emails.send({
+    const { error } = await getResend().emails.send({
       from: 'Giải Đấu <team@giaidau.io.vn>',
       to: email,
       subject: `🏆 Chúc mừng! Giải "${tournamentName}" đã hoàn thành!`,
