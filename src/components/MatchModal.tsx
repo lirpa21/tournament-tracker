@@ -16,54 +16,48 @@ interface MatchModalProps {
 }
 
 export default function MatchModal({ isOpen, match, showPenalty, sportType = 'football', bestOf = 3, onSave, onClose }: MatchModalProps) {
-  const [score1, setScore1] = useState(0);
-  const [score2, setScore2] = useState(0);
-  const [penaltyEnabled, setPenaltyEnabled] = useState(false);
-  const [pen1, setPen1] = useState(0);
-  const [pen2, setPen2] = useState(0);
+  // Initial state derived from props — parent uses key={match?.id} to remount on match change
+  const [score1, setScore1] = useState(() => match?.played ? match.score1 ?? 0 : 0);
+  const [score2, setScore2] = useState(() => match?.played ? match.score2 ?? 0 : 0);
+  const [penaltyEnabled, setPenaltyEnabled] = useState(() => match?.penalty1 !== null && match?.penalty1 !== undefined);
+  const [pen1, setPen1] = useState(() => match?.penalty1 ?? 0);
+  const [pen2, setPen2] = useState(() => match?.penalty2 ?? 0);
   // Racket: set scores
-  const [sets, setSets] = useState<number[][]>([[0, 0], [0, 0], [0, 0]]);
-  const [touchedInputs, setTouchedInputs] = useState<Set<string>>(new Set());
+  const [sets, setSets] = useState<number[][]>(() => {
+    if (!match) return Array.from({ length: bestOf }, () => [0, 0]);
+    const existing = parseSets(match.sets);
+    if (existing && existing.length > 0) {
+      const padded = existing.map((s: number[]) => [...s]);
+      while (padded.length < bestOf) padded.push([0, 0]);
+      return padded;
+    }
+    return Array.from({ length: bestOf }, () => [0, 0]);
+  });
+  const [touchedInputs, setTouchedInputs] = useState<Set<string>>(() => {
+    if (!match) return new Set<string>();
+    const existing = parseSets(match.sets);
+    if (existing && existing.length > 0) {
+      const touched = new Set<string>();
+      existing.forEach((s: number[], i: number) => {
+        if (s[0] > 0 || s[1] > 0) { touched.add(`${i}-0`); touched.add(`${i}-1`); }
+      });
+      return touched;
+    }
+    return new Set<string>();
+  });
   const score1Ref = useRef<HTMLInputElement>(null);
   const set1Ref = useRef<HTMLInputElement>(null);
 
   const isRacket = sportType === 'racket';
 
+  // Auto-focus on mount
   useEffect(() => {
     if (isOpen && match) {
-      if (isRacket) {
-        // Load existing set data or initialize
-        const existingSets = parseSets(match.sets);
-        if (existingSets && existingSets.length > 0) {
-          // Pad with empty sets if fewer than bestOf
-          const padded = existingSets.map((s: number[]) => [...s]);
-          while (padded.length < bestOf) padded.push([0, 0]);
-          setSets(padded);
-          // Mark all existing set inputs as touched
-          const touched = new Set<string>();
-          existingSets.forEach((s: number[], i: number) => {
-            if (s[0] > 0 || s[1] > 0) { touched.add(`${i}-0`); touched.add(`${i}-1`); }
-          });
-          setTouchedInputs(touched);
-        } else {
-          setSets(Array.from({ length: bestOf }, () => [0, 0]));
-          setTouchedInputs(new Set());
-        }
-        setTimeout(() => {
-          set1Ref.current?.focus();
-          set1Ref.current?.select();
-        }, 100);
-      } else {
-        setScore1(match.played ? match.score1 ?? 0 : 0);
-        setScore2(match.played ? match.score2 ?? 0 : 0);
-        setPenaltyEnabled(match.penalty1 !== null);
-        setPen1(match.penalty1 ?? 0);
-        setPen2(match.penalty2 ?? 0);
-        setTimeout(() => {
-          score1Ref.current?.focus();
-          score1Ref.current?.select();
-        }, 100);
-      }
+      const ref = isRacket ? set1Ref : score1Ref;
+      setTimeout(() => {
+        ref.current?.focus();
+        ref.current?.select();
+      }, 100);
     }
   }, [isOpen, match, isRacket]);
 

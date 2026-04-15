@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { UserPlus, X, Shield, Mail } from 'lucide-react';
 import { addCollaborator, removeCollaborator, getCollaborators, Collaborator } from '@/lib/db';
 
@@ -16,18 +16,18 @@ export default function CollaboratorManager({ tournamentId, isOwner }: Collabora
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadCollaborators = async () => {
+  const loadCollaborators = useCallback(async () => {
     try {
       const data = await getCollaborators(tournamentId);
       setCollaborators(data);
     } catch (e) {
       console.error(e);
     }
-  };
+  }, [tournamentId]);
 
   useEffect(() => {
     loadCollaborators();
-  }, [tournamentId]);
+  }, [loadCollaborators]);
 
   const handleAdd = async () => {
     if (!email.trim()) return;

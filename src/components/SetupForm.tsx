@@ -165,7 +165,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
               <div
                 key={catIdx}
                 ref={el => { if (el) catCardRefs.current.set(catIdx, el); }}
-                className={`bg-slate-800/50 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm transition-all ${catIdx === categories.length - 1 && catCardRefs.current.size > 1 ? 'animate-slideUp' : ''}`}
+                className={`bg-slate-800/50 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm transition-all ${catIdx === categories.length - 1 && categories.length > 1 ? 'animate-slideUp' : ''}`}
               >
                 {/* Category Header */}
                 <div

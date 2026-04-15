@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Download, Image, FileText, Loader2 } from 'lucide-react';
+import { Download, Image as ImageIcon, FileText, Loader2 } from 'lucide-react';
 import { exportElement, ExportFormat } from '@/lib/export';
 
 interface ExportMenuProps {
@@ -59,7 +59,7 @@ export default function ExportMenu({ targetRef, filename }: ExportMenuProps) {
             onClick={() => handleExport('png')}
             className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <Image className="w-4 h-4 text-emerald-400" />
+            <ImageIcon className="w-4 h-4 text-emerald-400" />
             Xuất ảnh PNG
           </button>
           <div className="h-px bg-white/5" />

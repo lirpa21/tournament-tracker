@@ -838,6 +838,7 @@ export default function TournamentPage() {
       {canEdit && (
         <>
           <MatchModal
+            key={selectedMatch?.id}
             isOpen={matchModalOpen}
             match={selectedMatch}
             showPenalty={selectedMatch?.type !== 'group'}
