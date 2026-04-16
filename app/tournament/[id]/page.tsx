@@ -98,58 +98,95 @@ export default function TournamentPage() {
     setMatchModalOpen(true);
   };
 
-  // Save match result
+  // Save match result — optimistic update for instant feel
   const handleSaveMatch = async (score1: number, score2: number, penalty1: number | null, penalty2: number | null, sets: number[][] | null, winner: string | null) => {
     if (!selectedMatch || !tournament || !canEdit || !activeCategory) return;
 
-    try {
-      let matchWinner = winner;
+    let matchWinner = winner;
 
-      // For football group matches, winner is not needed
-      // For knockout, determine winner
-      if (selectedMatch.type !== 'group' && !matchWinner) {
-        if (score1 > score2) {
-          matchWinner = selectedMatch.team1;
-        } else if (score2 > score1) {
-          matchWinner = selectedMatch.team2;
-        } else if (penalty1 !== null && penalty2 !== null) {
-          matchWinner = penalty1 > penalty2 ? selectedMatch.team1 : selectedMatch.team2;
-        }
+    // For football group matches, winner is not needed
+    // For knockout, determine winner
+    if (selectedMatch.type !== 'group' && !matchWinner) {
+      if (score1 > score2) {
+        matchWinner = selectedMatch.team1;
+      } else if (score2 > score1) {
+        matchWinner = selectedMatch.team2;
+      } else if (penalty1 !== null && penalty2 !== null) {
+        matchWinner = penalty1 > penalty2 ? selectedMatch.team1 : selectedMatch.team2;
       }
+    }
 
-      suppressEcho(); // Prevent realtime echo from reloading
-      await saveMatchResult(selectedMatch.id, score1, score2, penalty1, penalty2, matchWinner, sets, selectedMatch.type as 'group' | 'knockout');
+    // 1. Close modal immediately (optimistic)
+    const savedMatch = selectedMatch;
+    const savedCategory = activeCategory;
+    setMatchModalOpen(false);
+    setSelectedMatch(null);
 
-      if (selectedMatch.type === 'knockout' && matchWinner && selectedMatch.round_index !== null) {
-        const loser = matchWinner === selectedMatch.team1 ? selectedMatch.team2! : selectedMatch.team1!;
+    // 2. Optimistic local state update — apply score instantly
+    setTournament(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        categories: prev.categories.map(cat => {
+          if (cat.id !== savedCategory.id) return cat;
+          const updateMatches = (matches: Match[]) =>
+            matches.map(m => m.id === savedMatch.id ? {
+              ...m,
+              score1,
+              score2,
+              penalty1,
+              penalty2,
+              winner: matchWinner,
+              sets: sets ? JSON.stringify(sets) as unknown as null : m.sets,
+              played: savedMatch.type === 'group' || matchWinner !== null,
+            } as Match : m);
+          return {
+            ...cat,
+            groups: cat.groups.map(g => ({
+              ...g,
+              matches: updateMatches(g.matches),
+            })),
+            knockoutMatches: updateMatches(cat.knockoutMatches),
+          };
+        }),
+      };
+    });
+
+    // 3. Save in background + reload for consistency
+    try {
+      suppressEcho();
+      await saveMatchResult(savedMatch.id, score1, score2, penalty1, penalty2, matchWinner, sets, savedMatch.type as 'group' | 'knockout');
+
+      if (savedMatch.type === 'knockout' && matchWinner && savedMatch.round_index !== null) {
+        const loser = matchWinner === savedMatch.team1 ? savedMatch.team2! : savedMatch.team1!;
         await advanceKnockoutWinner(
           tournamentId,
-          activeCategory.id,
-          selectedMatch.round_index,
-          selectedMatch.match_index,
+          savedCategory.id,
+          savedMatch.round_index,
+          savedMatch.match_index,
           matchWinner,
           loser
         );
 
-        const finalRoundIndex = Math.max(...activeCategory.knockoutMatches.map(m => m.round_index || 0));
-        if (selectedMatch.round_index === finalRoundIndex && selectedMatch.match_index === 0) {
+        const finalRoundIndex = Math.max(...savedCategory.knockoutMatches.map(m => m.round_index || 0));
+        if (savedMatch.round_index === finalRoundIndex && savedMatch.match_index === 0) {
           setChampionOpen(true);
         }
       }
 
-      setMatchModalOpen(false);
-      setSelectedMatch(null);
-
-      if (selectedMatch.type === 'group') {
-        const generated = await checkAndGenerateKnockout(tournamentId, activeCategory.id);
+      if (savedMatch.type === 'group') {
+        const generated = await checkAndGenerateKnockout(tournamentId, savedCategory.id);
         if (generated) {
           setActiveTab('knockout');
         }
       }
 
-      await loadTournament();
+      // Background reload for full consistency (realtime data, knockout brackets, etc.)
+      loadTournament();
     } catch (e) {
       console.error('Error saving match:', e);
+      // Rollback: reload from server on error
+      loadTournament();
     }
   };
 
