@@ -1,7 +1,7 @@
 'use client';
 
-import html2canvas from 'html2canvas-pro';
-import { jsPDF } from 'jspdf';
+// html2canvas-pro and jspdf are dynamically imported to avoid
+// loading ~250KB of unused JS on every page view.
 
 export type ExportFormat = 'png' | 'pdf';
 
@@ -13,6 +13,9 @@ export async function exportElement(
   filename: string,
   format: ExportFormat = 'png'
 ): Promise<void> {
+  // Dynamic import — only loaded when user actually exports
+  const html2canvas = (await import('html2canvas-pro')).default;
+
   // Temporarily add export styles
   element.classList.add('exporting');
 
@@ -38,6 +41,7 @@ export async function exportElement(
     link.click();
   } else {
     // Download as PDF
+    const { jsPDF } = await import('jspdf');
     const imgData = canvas.toDataURL('image/png');
     const imgWidth = canvas.width;
     const imgHeight = canvas.height;
