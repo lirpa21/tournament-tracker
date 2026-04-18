@@ -342,9 +342,14 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     {/* Config based on format */}
                     {cat.format !== 'knockout_only' && (
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Số bảng đấu</label>
+                        <label className="block text-sm font-medium text-slate-300 mb-3">Số bảng đấu</label>
+
+                        {/* Group 1: Auto knockout */}
+                        {cat.format === 'group_knockout' && (
+                          <p className="text-[0.65rem] text-emerald-400/60 mb-1.5 flex items-center gap-1">⚡ Tự động ghép cặp vòng loại</p>
+                        )}
                         <div className="grid grid-cols-4 gap-2">
-                          {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                          {(cat.format === 'league_only' ? [1, 2, 3, 4, 5, 6, 7, 8] : [2, 3, 4, 8]).map(n => (
                             <button
                               key={n}
                               type="button"
@@ -359,8 +364,28 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                             </button>
                           ))}
                         </div>
-                        {cat.format === 'group_knockout' && [5, 6, 7].includes(cat.numGroups) && (
-                          <p className="text-xs text-amber-400/70 mt-2">💡 Với {cat.numGroups} bảng, bạn sẽ tự chọn các cặp đấu vòng loại trực tiếp sau khi vòng bảng kết thúc.</p>
+
+                        {/* Group 2: Manual knockout (only for group_knockout) */}
+                        {cat.format === 'group_knockout' && (
+                          <>
+                            <p className="text-[0.65rem] text-amber-400/60 mt-3 mb-1.5 flex items-center gap-1">✋ Tự chọn cặp đấu vòng loại</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {[5, 6, 7].map(n => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => updateCategory(catIdx, { numGroups: n })}
+                                  className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
+                                    cat.numGroups === n
+                                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                      : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
+                                  }`}
+                                >
+                                  {n} bảng
+                                </button>
+                              ))}
+                            </div>
+                          </>
                         )}
                       </div>
                     )}
