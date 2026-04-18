@@ -237,7 +237,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                               : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
                           }`}
                         >
-                          🏸 Cầu vợt
+                          🏸 Pickleball, Cầu lông, Bóng bàn, Tennis...
                         </button>
                         <button
                           type="button"
