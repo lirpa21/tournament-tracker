@@ -26,6 +26,7 @@ export interface Category {
   sport_type: SportType;
   best_of: number; // 1, 3, or 5
   knockout_best_of: Record<string, number> | null; // e.g. {"Tứ Kết":1,"Bán Kết":3,"Chung Kết":5}
+  knockout_teams: number | null; // for 5/6/7 groups: how many teams advance (4, 8, 16)
   champion: string | null;
   sort_order: number;
   eliminated_third_group?: number | null;  // groupIdx of eliminated 3rd-place team (3-group tie)

@@ -14,6 +14,7 @@ interface CategoryData {
   knockoutBestOf: Record<string, number>;
   numGroups: number;
   numTeams: number;
+  knockoutTeams: number; // for 5/6/7 groups: how many teams advance to knockout (4, 8, 16)
   hasThirdPlace: boolean;
 }
 
@@ -41,7 +42,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
   const [startDate, setStartDate] = useState('');
   const [location, setLocation] = useState('');
   const [categories, setCategories] = useState<CategoryData[]>([
-    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+    { name: '', format: 'group_knockout', sportType: 'racket', bestOf: 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, knockoutTeams: 8, hasThirdPlace: false },
   ]);
   const [expandedCat, setExpandedCat] = useState(0);
 
@@ -53,7 +54,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
     const newIdx = categories.length;
     setCategories(prev => [
       ...prev,
-      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, hasThirdPlace: false },
+      { name: '', format: prev[0]?.format || 'group_knockout', sportType: prev[0]?.sportType || 'racket', bestOf: prev[0]?.bestOf || 1, knockoutBestOf: {}, numGroups: 4, numTeams: 8, knockoutTeams: 8, hasThirdPlace: false },
     ]);
     setExpandedCat(newIdx);
     newCatRef.current = newIdx;
@@ -96,6 +97,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
       sportType: cat.sportType,
       bestOf: cat.bestOf,
       knockoutBestOf: cat.knockoutBestOf,
+      knockoutTeams: [5, 6, 7].includes(cat.numGroups) ? cat.knockoutTeams : undefined,
       numGroups: cat.format === 'knockout_only' ? 0 : cat.numGroups,
       teamsPerGroup: 0,
       hasThirdPlace: cat.format === 'league_only' ? false : cat.hasThirdPlace,
@@ -310,6 +312,8 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                                 if (bo !== oldBo && cat.format !== 'league_only') {
                                   const rounds = cat.format === 'knockout_only'
                                     ? getKnockoutRoundNames(0, 'knockout_only', cat.numTeams)
+                                    : [5, 6, 7].includes(cat.numGroups)
+                                    ? getKnockoutRoundNames(0, 'knockout_only', cat.knockoutTeams)
                                     : getKnockoutRoundNames(cat.numGroups, 'group_knockout');
                                   const pinned = { ...cat.knockoutBestOf };
                                   for (const r of rounds) {
@@ -374,7 +378,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                                 <button
                                   key={n}
                                   type="button"
-                                  onClick={() => updateCategory(catIdx, { numGroups: n })}
+                                  onClick={() => updateCategory(catIdx, { numGroups: n, knockoutTeams: 8 })}
                                   className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
                                     cat.numGroups === n
                                       ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
@@ -387,6 +391,40 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                             </div>
                           </>
                         )}
+
+                        {/* Knockout teams selector — only for 5/6/7 groups */}
+                        {cat.format === 'group_knockout' && [5, 6, 7].includes(cat.numGroups) && (
+                          <div className="mt-3">
+                            <label className="block text-sm font-medium text-slate-300 mb-2">Số đội đi tiếp vòng loại</label>
+                            <div className="grid grid-cols-3 gap-2">
+                              {[4, 8, 16].map(n => {
+                                const maxQualified = cat.numGroups * 2;
+                                // 16 only available if enough teams with 3rds
+                                const maxWithThirds = cat.numGroups * 3;
+                                const disabled = n > maxWithThirds;
+                                const roundName = n === 4 ? 'Bán Kết' : n === 8 ? 'Tứ Kết' : 'Vòng 16';
+                                return (
+                                  <button
+                                    key={n}
+                                    type="button"
+                                    disabled={disabled}
+                                    onClick={() => updateCategory(catIdx, { knockoutTeams: n })}
+                                    className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
+                                      disabled
+                                        ? 'bg-slate-900/30 text-slate-600 border-white/5 cursor-not-allowed'
+                                        : cat.knockoutTeams === n
+                                        ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                                        : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
+                                    }`}
+                                  >
+                                    <span className="block">{n} đội</span>
+                                    <span className="block text-[0.65rem] text-slate-500 mt-0.5">Từ {roundName}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -394,6 +432,8 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     {cat.sportType === 'racket' && cat.format !== 'league_only' && (() => {
                       const knockoutRounds = cat.format === 'knockout_only'
                         ? getKnockoutRoundNames(0, 'knockout_only', cat.numTeams)
+                        : [5, 6, 7].includes(cat.numGroups)
+                        ? getKnockoutRoundNames(0, 'knockout_only', cat.knockoutTeams)
                         : getKnockoutRoundNames(cat.numGroups, 'group_knockout');
                       if (knockoutRounds.length === 0) return null;
                       return (

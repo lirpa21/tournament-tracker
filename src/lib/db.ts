@@ -12,6 +12,7 @@ export interface CategoryInput {
   sportType: SportType;
   bestOf: number;
   knockoutBestOf?: Record<string, number>;
+  knockoutTeams?: number;
   teams: string[];
 }
 
@@ -59,6 +60,7 @@ export async function createTournament(
         sport_type: cat.sportType,
         best_of: cat.bestOf,
         knockout_best_of: Object.keys(cat.knockoutBestOf || {}).length > 0 ? cat.knockoutBestOf : null,
+        knockout_teams: cat.knockoutTeams || null,
         sort_order: ci,
       })
       .select('id')

@@ -46,11 +46,14 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
     }
   });
 
+  // Determine initial matchup count from knockout_teams setting
+  const knockoutTeams = category.knockout_teams;
+  const initialMatchups = knockoutTeams ? knockoutTeams / 2 : 2;
+  
   // State: list of matchups (pairs)
-  const [matchups, setMatchups] = useState<{ team1: string | null; team2: string | null }[]>([
-    { team1: null, team2: null },
-    { team1: null, team2: null },
-  ]);
+  const [matchups, setMatchups] = useState<{ team1: string | null; team2: string | null }[]>(
+    Array.from({ length: initialMatchups }, () => ({ team1: null, team2: null }))
+  );
   const [saving, setSaving] = useState(false);
   const [hasThirdPlace, setHasThirdPlace] = useState(category.has_third_place);
 
