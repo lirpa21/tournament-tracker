@@ -48,7 +48,7 @@ export default function MobileGroupTabs({ groups, activeIndex, onSelect }: Mobil
   );
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       {/* Sentinel: detects when tabs scroll out of view */}
       <div ref={sentinelRef} className="h-0" />
 

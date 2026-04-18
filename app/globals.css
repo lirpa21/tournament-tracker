@@ -200,14 +200,14 @@ input[type="number"] {
 }
 
 /* Group Grid — responsive columns with centered layout */
-/* Note: display is controlled by Tailwind (md:grid / hidden) to support mobile group tabs */
+/* Note: display is controlled by Tailwind (lg:grid / hidden) to support mobile group tabs */
 .group-grid {
   gap: 1.5rem;
   justify-content: center;
   grid-template-columns: minmax(0, 500px);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .group-grid.cols-2,
   .group-grid.cols-3 {
     grid-template-columns: repeat(2, minmax(min-content, 1fr));
