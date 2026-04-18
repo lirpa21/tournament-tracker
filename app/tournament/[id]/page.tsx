@@ -701,8 +701,7 @@ export default function TournamentPage() {
                 {/* Desktop: show all groups in grid */}
                 <div ref={contentRef}
                   className={`hidden md:grid group-grid ${
-                    activeCategory.groups.length >= 4 ? 'cols-4' :
-                    activeCategory.groups.length === 3 ? 'cols-3' :
+                    activeCategory.groups.length >= 3 ? 'cols-3' :
                     activeCategory.groups.length === 2 ? 'cols-2' : ''
                   }`}
                 >
