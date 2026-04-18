@@ -398,21 +398,14 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                             <label className="block text-sm font-medium text-slate-300 mb-2">Số đội đi tiếp vòng loại</label>
                             <div className="grid grid-cols-3 gap-2">
                               {[4, 8, 16].map(n => {
-                                const maxQualified = cat.numGroups * 2;
-                                // 16 only available if enough teams with 3rds
-                                const maxWithThirds = cat.numGroups * 3;
-                                const disabled = n > maxWithThirds;
                                 const roundName = n === 4 ? 'Bán Kết' : n === 8 ? 'Tứ Kết' : 'Vòng 16';
                                 return (
                                   <button
                                     key={n}
                                     type="button"
-                                    disabled={disabled}
                                     onClick={() => updateCategory(catIdx, { knockoutTeams: n })}
                                     className={`px-3 py-2.5 rounded-xl text-sm font-medium transition-all border text-center ${
-                                      disabled
-                                        ? 'bg-slate-900/30 text-slate-600 border-white/5 cursor-not-allowed'
-                                        : cat.knockoutTeams === n
+                                      cat.knockoutTeams === n
                                         ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
                                         : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
                                     }`}

@@ -35,14 +35,22 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
     const standings = calcStandingsBySport(group.teams, groupMatches, sportType);
     const label = group.name.replace('Bảng ', '');
 
-    // Use rank_override if available
+    // Use rank_override if available for top 2
     const top2Tied = standings.length >= 2 && (standings[0].tiedRank || standings[1].tiedRank);
     if (top2Tied && group.rank_override?.length) {
       qualifiedTeams.push({ team: group.rank_override[0], groupName: label, rank: 1 });
       qualifiedTeams.push({ team: group.rank_override[1], groupName: label, rank: 2 });
-    } else if (standings.length >= 2) {
-      qualifiedTeams.push({ team: standings[0].team, groupName: label, rank: 1 });
-      qualifiedTeams.push({ team: standings[1].team, groupName: label, rank: 2 });
+      // Add remaining teams from standings (3rd, 4th, etc.)
+      for (let i = 2; i < standings.length; i++) {
+        if (!group.rank_override.includes(standings[i].team)) {
+          qualifiedTeams.push({ team: standings[i].team, groupName: label, rank: i + 1 });
+        }
+      }
+    } else {
+      // Add all teams with their rank
+      standings.forEach((s, i) => {
+        qualifiedTeams.push({ team: s.team, groupName: label, rank: i + 1 });
+      });
     }
   });
 
@@ -214,10 +222,12 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
                   ? 'bg-slate-700/50 text-slate-500 line-through'
                   : t.rank === 1
                   ? 'bg-amber-500/15 text-amber-300 border border-amber-500/20'
-                  : 'bg-violet-500/15 text-violet-300 border border-violet-500/20'
+                  : t.rank === 2
+                  ? 'bg-violet-500/15 text-violet-300 border border-violet-500/20'
+                  : 'bg-slate-500/15 text-slate-300 border border-slate-500/20'
               }`}
             >
-              {t.rank === 1 ? '🥇' : '🥈'} {t.team} ({t.groupName})
+              {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} ({t.groupName})
             </span>
           ))}
         </div>
@@ -238,7 +248,7 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
                 .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team1)
                 .map(t => (
                   <option key={t.team} value={t.team}>
-                    {t.rank === 1 ? '🥇' : '🥈'} {t.team} (Bảng {t.groupName})
+                    {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
                   </option>
                 ))}
             </select>
@@ -253,7 +263,7 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
                 .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team2)
                 .map(t => (
                   <option key={t.team} value={t.team}>
-                    {t.rank === 1 ? '🥇' : '🥈'} {t.team} (Bảng {t.groupName})
+                    {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
                   </option>
                 ))}
             </select>
