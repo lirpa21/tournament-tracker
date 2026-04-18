@@ -346,7 +346,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
 
                         {/* Group 1: Auto knockout */}
                         {cat.format === 'group_knockout' && (
-                          <p className="text-xs text-emerald-400/70 mb-1.5 flex items-center gap-1">⚡ Tự động ghép cặp vòng loại</p>
+                          <p className="text-base text-emerald-400/70 mb-1.5 flex items-center gap-1">⚡ Tự động ghép cặp vòng loại</p>
                         )}
                         <div className="grid grid-cols-4 gap-2">
                           {(cat.format === 'league_only' ? [1, 2, 3, 4, 5, 6, 7, 8] : [2, 3, 4, 8]).map(n => (
@@ -368,7 +368,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                         {/* Group 2: Manual knockout (only for group_knockout) */}
                         {cat.format === 'group_knockout' && (
                           <>
-                            <p className="text-xs text-amber-400/70 mt-3 mb-1.5 flex items-center gap-1">✋ Tự chọn cặp đấu vòng loại</p>
+                            <p className="text-base text-amber-400/70 mt-3 mb-1.5 flex items-center gap-1">✋ Tự chọn cặp đấu vòng loại</p>
                             <div className="grid grid-cols-3 gap-2">
                               {[5, 6, 7].map(n => (
                                 <button
