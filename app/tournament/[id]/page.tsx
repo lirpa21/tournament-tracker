@@ -15,6 +15,7 @@ import ChampionModal from '@/components/ChampionModal';
 import TournamentSettingsModal from '@/components/TournamentSettingsModal';
 import ExportMenu from '@/components/ExportMenu';
 import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
+import ManualKnockoutSetup from '@/components/ManualKnockoutSetup';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
 import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
@@ -836,7 +837,15 @@ export default function TournamentPage() {
                       </div>
                     );
                   })()
-                  : activeCategory.format === 'knockout_only' ? null : previewBracket ? (
+                  : activeCategory.format === 'knockout_only' ? null
+                  : [5, 6, 7].includes(activeCategory.groups.length) ? (
+                    <ManualKnockoutSetup
+                      category={activeCategory}
+                      tournamentId={tournamentId}
+                      onGenerated={loadTournament}
+                      canEdit={canEdit}
+                    />
+                  ) : previewBracket ? (
                     <div>
                       {progress.percent < 100 && (
                         <div className="flex items-center gap-3 mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20">

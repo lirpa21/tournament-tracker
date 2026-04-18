@@ -574,6 +574,11 @@ export async function checkAndGenerateKnockout(tournamentId: string, categoryId:
     }
   }
 
+  // For 5, 6, 7 groups — skip auto generation (user will manually set up knockout)
+  if ([5, 6, 7].includes(catGroups.length)) {
+    return false; // Signal to UI that manual setup is needed
+  }
+
   // Generate knockout matches
   const { roundMatches } = generateKnockoutMatches(qualified, catGroups.length);
 

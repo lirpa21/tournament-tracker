@@ -343,8 +343,8 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     {cat.format !== 'knockout_only' && (
                       <div>
                         <label className="block text-sm font-medium text-slate-300 mb-2">Số bảng đấu</label>
-                        <div className="grid grid-cols-5 gap-2">
-                          {[1, 2, 3, 4, 8].map(n => (
+                        <div className="grid grid-cols-4 gap-2">
+                          {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                             <button
                               key={n}
                               type="button"
@@ -359,6 +359,9 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                             </button>
                           ))}
                         </div>
+                        {cat.format === 'group_knockout' && [5, 6, 7].includes(cat.numGroups) && (
+                          <p className="text-xs text-amber-400/70 mt-2">💡 Với {cat.numGroups} bảng, bạn sẽ tự chọn các cặp đấu vòng loại trực tiếp sau khi vòng bảng kết thúc.</p>
+                        )}
                       </div>
                     )}
 
