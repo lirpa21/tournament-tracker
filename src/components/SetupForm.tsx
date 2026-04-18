@@ -96,7 +96,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
       sportType: cat.sportType,
       bestOf: cat.bestOf,
       knockoutBestOf: cat.knockoutBestOf,
-      numGroups: cat.format === 'league_only' ? 1 : cat.format === 'knockout_only' ? 0 : cat.numGroups,
+      numGroups: cat.format === 'knockout_only' ? 0 : cat.numGroups,
       teamsPerGroup: 0,
       hasThirdPlace: cat.format === 'league_only' ? false : cat.hasThirdPlace,
       teams: [] as string[],
@@ -186,7 +186,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                         {cat.format === 'knockout_only'
                           ? `Loại trực tiếp • ${cat.numTeams} đội`
                           : cat.format === 'league_only'
-                          ? `League • ${cat.numTeams} đội`
+                          ? `Vòng bảng • ${cat.numGroups} bảng`
                           : `Bảng + Loại • ${cat.numGroups} bảng`}
                       </p>
                     </div>
@@ -253,65 +253,45 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                       </div>
                     </div>
 
-                    {/* Format Selector — Level 1: Cup vs League */}
+                    {/* Format Selector — flat 3 options */}
                     <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">Hạng mục thi đấu</label>
-                      <div className="grid grid-cols-2 gap-2">
+                      <label className="block text-sm font-medium text-slate-300 mb-2">Thể thức thi đấu</label>
+                      <div className="grid grid-cols-3 gap-2">
                         <button
                           type="button"
-                          onClick={() => updateCategory(catIdx, { format: cat.format === 'league_only' ? 'group_knockout' : cat.format })}
-                          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${
-                            cat.format !== 'league_only'
+                          onClick={() => updateCategory(catIdx, { format: 'group_knockout' })}
+                          className={`flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-xs font-medium transition-all border ${
+                            cat.format === 'group_knockout'
                               ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
                               : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
                           }`}
                         >
-                          🏆 Cup
+                          📊 Bảng + Loại
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateCategory(catIdx, { format: 'knockout_only' })}
+                          className={`flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-xs font-medium transition-all border ${
+                            cat.format === 'knockout_only'
+                              ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                              : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
+                          }`}
+                        >
+                          ⚡ Loại trực tiếp
                         </button>
                         <button
                           type="button"
                           onClick={() => updateCategory(catIdx, { format: 'league_only', hasThirdPlace: false })}
-                          className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${
+                          className={`flex items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-xs font-medium transition-all border ${
                             cat.format === 'league_only'
                               ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
                               : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
                           }`}
                         >
-                          🏅 League
+                          🏅 Chỉ vòng bảng
                         </button>
                       </div>
                     </div>
-
-                    {/* Cup sub-format */}
-                    {cat.format !== 'league_only' && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Thể thức Cup</label>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => updateCategory(catIdx, { format: 'group_knockout' })}
-                            className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-all border ${
-                              cat.format === 'group_knockout'
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
-                            }`}
-                          >
-                            📊 Bảng + Loại
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateCategory(catIdx, { format: 'knockout_only' })}
-                            className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-all border ${
-                              cat.format === 'knockout_only'
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                : 'bg-slate-900/50 text-slate-400 border-white/10 hover:bg-white/5'
-                            }`}
-                          >
-                            ⚡ Loại trực tiếp
-                          </button>
-                        </div>
-                      </div>
-                    )}
 
                     {/* Best Of — only for racket */}
                     {cat.sportType === 'racket' && (
@@ -360,24 +340,11 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
                     )}
 
                     {/* Config based on format */}
-                    {cat.format === 'knockout_only' ? null : cat.format === 'league_only' ? (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">Số đội</label>
-                        <select
-                          value={cat.numTeams}
-                          onChange={e => updateCategory(catIdx, { numTeams: parseInt(e.target.value) })}
-                          className="w-full px-4 py-3 bg-slate-900/50 border border-white/10 rounded-xl text-white focus:border-violet-500 outline-none transition-all appearance-none"
-                        >
-                          {Array.from({ length: 17 }, (_, i) => i + 4).map(n => (
-                            <option key={n} value={n}>{n} đội</option>
-                          ))}
-                        </select>
-                      </div>
-                    ) : (
+                    {cat.format !== 'knockout_only' && (
                       <div>
                         <label className="block text-sm font-medium text-slate-300 mb-2">Số bảng đấu</label>
                         <div className="grid grid-cols-5 gap-2">
-                          {[2, 3, 4, 8, 16].map(n => (
+                          {[1, 2, 3, 4, 8].map(n => (
                             <button
                               key={n}
                               type="button"
