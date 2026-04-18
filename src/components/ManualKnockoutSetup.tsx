@@ -271,13 +271,15 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
 
       {/* Add matchup + validation */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <button
-          onClick={addMatchup}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-all"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Thêm cặp đấu
-        </button>
+        {availableTeams.length >= 2 && (
+          <button
+            onClick={addMatchup}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-all"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Thêm cặp đấu
+          </button>
+        )}
 
         {!isPowerOf2 && matchups.length > 0 && (
           <span className="text-xs text-red-400">
