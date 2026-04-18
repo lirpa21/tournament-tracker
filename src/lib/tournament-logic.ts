@@ -82,11 +82,6 @@ export function generateRoundRobin(teams: string[]): { team1: string; team2: str
       const round = rounds[r];
 
       if (lastMatch) {
-        // Find best ordering: put matches that DON'T conflict with lastMatch first
-        const conflictsWithLast = (m: { team1: string; team2: string }) =>
-          m.team1 === lastMatch!.team1 || m.team1 === lastMatch!.team2 ||
-          m.team2 === lastMatch!.team1 || m.team2 === lastMatch!.team2;
-
         // Greedy: build order by always picking a non-conflicting match next
         const ordered: { team1: string; team2: string }[] = [];
         const used = new Array(round.length).fill(false);

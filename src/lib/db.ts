@@ -112,7 +112,7 @@ export async function startTournament(
   // Get category info
   const { data: category } = await supabase
     .from('categories')
-    .select('format, has_third_place, best_of, knockout_best_of')
+    .select('format, has_third_place, best_of, knockout_best_of, knockout_teams')
     .eq('id', categoryId)
     .single();
 
