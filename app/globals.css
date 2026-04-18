@@ -210,12 +210,12 @@ input[type="number"] {
 @media (min-width: 768px) {
   .group-grid.cols-2,
   .group-grid.cols-3 {
-    grid-template-columns: repeat(2, minmax(0, 500px));
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (min-width: 1280px) {
   .group-grid.cols-3 {
-    grid-template-columns: repeat(3, minmax(0, 500px));
+    grid-template-columns: repeat(3, 1fr);
   }
 }
