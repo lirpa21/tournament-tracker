@@ -721,7 +721,7 @@ export default function TournamentPage() {
                 </div>
 
                 {/* Mobile: show only selected group */}
-                <div className="md:hidden" ref={activeCategory.groups.length <= 1 ? contentRef : undefined}>
+                <div className="lg:hidden" ref={activeCategory.groups.length <= 1 ? contentRef : undefined}>
                   {activeCategory.groups.length <= 1 ? (
                     activeCategory.groups.map(group => (
                       <GroupCard
