@@ -38,12 +38,15 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
     // Use rank_override if available for top 2
     const top2Tied = standings.length >= 2 && (standings[0].tiedRank || standings[1].tiedRank);
     if (top2Tied && group.rank_override?.length) {
-      qualifiedTeams.push({ team: group.rank_override[0], groupName: label, rank: 1 });
-      qualifiedTeams.push({ team: group.rank_override[1], groupName: label, rank: 2 });
-      // Add remaining teams from standings (3rd, 4th, etc.)
-      for (let i = 2; i < standings.length; i++) {
-        if (!group.rank_override.includes(standings[i].team)) {
-          qualifiedTeams.push({ team: standings[i].team, groupName: label, rank: i + 1 });
+      // Add all override-resolved teams with their resolved rank
+      group.rank_override.forEach((team, i) => {
+        qualifiedTeams.push({ team, groupName: label, rank: i + 1 });
+      });
+      // Add remaining teams not in override
+      let nextRank = group.rank_override.length + 1;
+      for (const s of standings) {
+        if (!group.rank_override.includes(s.team)) {
+          qualifiedTeams.push({ team: s.team, groupName: label, rank: nextRank++ });
         }
       }
     } else {
