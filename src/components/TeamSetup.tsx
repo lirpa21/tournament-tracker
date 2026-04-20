@@ -361,8 +361,8 @@ export default function TeamSetup({ category, tournamentId, isOwner, onStarted }
           )}
         </div>
 
-        {/* Knockout Bracket Preview — only for group_knockout */}
-        {category.format === 'group_knockout' && groups.length >= 2 && (() => {
+        {/* Knockout Bracket Preview — only for group_knockout with 2/3/4/8 groups (5/6/7 use ManualKnockoutSetup) */}
+        {category.format === 'group_knockout' && groups.length >= 2 && ![5, 6, 7].includes(groups.length) && (() => {
           const letters = groups.map(g => g.name.replace('Bảng ', ''));
           const numGroups = groups.length;
 
