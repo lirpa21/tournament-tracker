@@ -23,7 +23,9 @@ export default function ManualKnockoutSetup({ category, tournamentId, onGenerate
     g.matches.filter(m => m.type === 'group').every(m => m.played)
   );
 
-  if (!allGroupsDone || !canEdit) return null;
+  // For 5/6/7 groups (manual knockout): allow setup even if groups are not done
+  const isManualKnockout = [5, 6, 7].includes(category.groups.length);
+  if ((!isManualKnockout && !allGroupsDone) || !canEdit) return null;
   if (category.knockoutMatches.length > 0) return null; // Already generated
 
   // Collect qualified teams from all groups
