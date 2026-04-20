@@ -137,8 +137,11 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                     const [teamName, origin] = name.split('§');
                     // Hide label if it contains 'undefined' (non-existent group slots)
                     const validLabel = origin && !origin.includes('undefined') ? origin : null;
-                    return { display: teamName || null, label: validLabel };
+                    const validDisplay = teamName && !teamName.includes('undefined') ? teamName : null;
+                    return { display: validDisplay, label: validLabel };
                   }
+                  // Hide plain team names that are just placeholders with 'undefined'
+                  if (name.includes('undefined')) return { display: null, label: null };
                   return { display: name, label: null };
                 };
 
@@ -147,7 +150,7 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                 const hasLabels = t1Info.label || t2Info.label;
 
                 // Create cleaned match for BracketMatch (strip § encoding)
-                const cleanMatch = hasLabels ? {
+                const cleanMatch = (hasLabels || match.team1?.includes('§') || match.team2?.includes('§') || match.team1?.includes('undefined') || match.team2?.includes('undefined')) ? {
                   ...match,
                   team1: t1Info.display,
                   team2: t2Info.display,
