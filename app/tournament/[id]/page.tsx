@@ -771,16 +771,24 @@ export default function TournamentPage() {
                           const standings = calcStandingsBySport(group.teams, group.matches, activeCategory.sport_type);
                           // Use rank_override if available (for tie-resolved groups)
                           const top2Tied = standings[0]?.tiedRank || standings[1]?.tiedRank;
+                          const rankNames = ['Nhất', 'Nhì', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám'];
+
                           if (top2Tied && group.rank_override?.length) {
-                            teamOrigin.set(group.rank_override[0], `Nhất bảng ${label}`);
-                            teamOrigin.set(group.rank_override[1], `Nhì bảng ${label}`);
+                            // Map all override entries
+                            group.rank_override.forEach((team, i) => {
+                              teamOrigin.set(team, `${rankNames[i] || `#${i + 1}`} bảng ${label}`);
+                            });
+                            // Map remaining non-override teams
+                            standings.forEach((s, i) => {
+                              if (!group.rank_override!.includes(s.team) && !teamOrigin.has(s.team)) {
+                                teamOrigin.set(s.team, `${rankNames[i] || `#${i + 1}`} bảng ${label}`);
+                              }
+                            });
                           } else {
-                            teamOrigin.set(standings[0].team, `Nhất bảng ${label}`);
-                            teamOrigin.set(standings[1].team, `Nhì bảng ${label}`);
-                          }
-                          // 3rd-place label for 3-group tournaments
-                          if (standings.length >= 3 && activeCategory.groups.length === 3) {
-                            teamOrigin.set(standings[2].team, `Ba bảng ${label}`);
+                            // Map all standings entries
+                            standings.forEach((s, i) => {
+                              teamOrigin.set(s.team, `${rankNames[i] || `#${i + 1}`} bảng ${label}`);
+                            });
                           }
                         }
                       });
