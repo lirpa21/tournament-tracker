@@ -13,9 +13,10 @@ interface MatchModalProps {
   bestOf?: number;
   onSave: (score1: number, score2: number, penalty1: number | null, penalty2: number | null, sets: number[][] | null, winner: string | null) => void;
   onClose: () => void;
+  onResetKnockout?: () => void;
 }
 
-export default function MatchModal({ isOpen, match, showPenalty, sportType = 'football', bestOf = 3, onSave, onClose }: MatchModalProps) {
+export default function MatchModal({ isOpen, match, showPenalty, sportType = 'football', bestOf = 3, onSave, onClose, onResetKnockout }: MatchModalProps) {
   // Initial state derived from props — parent uses key={match?.id} to remount on match change
   const [score1, setScore1] = useState(() => match?.played ? match.score1 ?? 0 : 0);
   const [score2, setScore2] = useState(() => match?.played ? match.score2 ?? 0 : 0);
@@ -333,7 +334,20 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
               </span>
             </div>
           ) : (
-            <div className="flex-1" />
+            <div className="flex-1">
+              {onResetKnockout && match?.played && (match?.type === 'knockout' || match?.type === 'thirdplace') && (
+                <button
+                  onClick={() => {
+                    if (confirm('Huỷ kết quả trận này? Các trận vòng sau liên quan cũng sẽ bị huỷ.')) {
+                      onResetKnockout();
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all"
+                >
+                  🔄 Huỷ kết quả
+                </button>
+              )}
+            </div>
           )}
           <button
             onClick={onClose}

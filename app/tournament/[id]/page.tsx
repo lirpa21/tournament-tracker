@@ -17,7 +17,7 @@ import ExportMenu from '@/components/ExportMenu';
 import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
 import ManualKnockoutSetup from '@/components/ManualKnockoutSetup';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
-import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator, refreshKnockoutIfNeeded } from '@/lib/db';
+import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator, refreshKnockoutIfNeeded, resetKnockoutMatch } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';
@@ -118,7 +118,7 @@ export default function TournamentPage() {
     if (!canEdit) return;
     // Block group match edit if group is locked (teams already played in knockout)
     if (match.type === 'group' && match.group_id && lockedGroupIds.has(match.group_id)) {
-      alert('Không thể chỉnh sửa trận vòng bảng vì đã có đội trong bảng này thi đấu vòng loại trực tiếp');
+      alert('Không thể chỉnh sửa trận vòng bảng khi đã có đội trong bảng này thi đấu vòng knockout.\nĐể sửa, hãy vào Vòng Loại Trực Tiếp → mở trận knockout → bấm "Huỷ kết quả" trước.');
       return;
     }
     setSelectedMatch(match);
@@ -974,6 +974,18 @@ export default function TournamentPage() {
               setMatchModalOpen(false);
               setSelectedMatch(null);
             }}
+            onResetKnockout={selectedMatch?.played && (selectedMatch?.type === 'knockout' || selectedMatch?.type === 'thirdplace') ? async () => {
+              if (!selectedMatch || !activeCategory) return;
+              try {
+                await resetKnockoutMatch(selectedMatch.id, activeCategory.id, tournamentId);
+                setMatchModalOpen(false);
+                setSelectedMatch(null);
+                await loadTournament();
+              } catch (e) {
+                console.error('Error resetting knockout match:', e);
+                alert('Lỗi khi huỷ kết quả trận đấu');
+              }
+            } : undefined}
           />
 
 

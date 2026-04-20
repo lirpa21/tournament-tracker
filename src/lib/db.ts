@@ -494,6 +494,114 @@ export async function refreshKnockoutIfNeeded(categoryId: string, tournamentId: 
 }
 
 /**
+ * Reset a knockout match result — cascade clears subsequent rounds.
+ * Removes winner from next round, recursively resets if next round was also played.
+ * Also handles third-place match (removes loser from 3rd-place).
+ */
+export async function resetKnockoutMatch(
+  matchId: string,
+  categoryId: string,
+  tournamentId: string
+): Promise<void> {
+  // Get the match info
+  const { data: match } = await supabase
+    .from('matches')
+    .select('*')
+    .eq('id', matchId)
+    .single();
+
+  if (!match || !match.played) return;
+
+  const roundIndex = match.round_index;
+  const matchIndex = match.match_index;
+  const winner = match.winner;
+  const loser = winner === match.team1 ? match.team2 : match.team1;
+
+  // 1. Reset this match
+  await supabase
+    .from('matches')
+    .update({
+      score1: null, score2: null,
+      penalty1: null, penalty2: null,
+      sets: null, played: false, winner: null,
+    })
+    .eq('id', matchId);
+
+  // 2. Clear winner from next round match (cascade)
+  if (roundIndex !== null && winner) {
+    const nextRoundIndex = roundIndex + 1;
+    const nextMatchIndex = Math.floor(matchIndex / 2);
+
+    const { data: nextMatch } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('category_id', categoryId)
+      .eq('tournament_id', tournamentId)
+      .eq('type', 'knockout')
+      .eq('round_index', nextRoundIndex)
+      .eq('match_index', nextMatchIndex)
+      .single();
+
+    if (nextMatch) {
+      const isTeam1 = nextMatch.team1 === winner;
+      const isTeam2 = nextMatch.team2 === winner;
+      if (isTeam1 || isTeam2) {
+        // If next match was also played, recursively reset it first
+        if (nextMatch.played) {
+          await resetKnockoutMatch(nextMatch.id, categoryId, tournamentId);
+        }
+        // Clear the winner from the slot
+        await supabase
+          .from('matches')
+          .update(isTeam1 ? { team1: null } : { team2: null })
+          .eq('id', nextMatch.id);
+      }
+    }
+
+    // 3. Handle third-place match — loser goes to 3rd-place
+    if (loser) {
+      const { data: thirdPlaceMatch } = await supabase
+        .from('matches')
+        .select('*')
+        .eq('category_id', categoryId)
+        .eq('tournament_id', tournamentId)
+        .eq('type', 'thirdplace')
+        .single();
+
+      if (thirdPlaceMatch) {
+        const isT1 = thirdPlaceMatch.team1 === loser;
+        const isT2 = thirdPlaceMatch.team2 === loser;
+        if (isT1 || isT2) {
+          if (thirdPlaceMatch.played) {
+            // Reset 3rd-place match and clear team
+            await supabase
+              .from('matches')
+              .update({
+                score1: null, score2: null,
+                penalty1: null, penalty2: null,
+                sets: null, played: false, winner: null,
+                ...(isT1 ? { team1: null } : { team2: null }),
+              })
+              .eq('id', thirdPlaceMatch.id);
+          } else {
+            await supabase
+              .from('matches')
+              .update(isT1 ? { team1: null } : { team2: null })
+              .eq('id', thirdPlaceMatch.id);
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Clear champion
+  await supabase
+    .from('categories')
+    .update({ champion: null })
+    .eq('id', categoryId);
+}
+
+/**
  * Check if all group matches are complete for a category and generate knockout if needed
  */
 export async function checkAndGenerateKnockout(tournamentId: string, categoryId: string): Promise<boolean> {
