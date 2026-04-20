@@ -790,7 +790,7 @@ export default function TournamentPage() {
                     // Enrich real knockout matches with group origin labels
                     let enrichedMatches = activeCategory.knockoutMatches;
 
-                    if (activeCategory.format === 'group_knockout' && activeCategory.groups.length > 0 && ![5, 6, 7].includes(activeCategory.groups.length)) {
+                    if (activeCategory.format === 'group_knockout' && activeCategory.groups.length > 0) {
                       // Build team-to-group-origin mapping
                       const teamOrigin = new Map<string, string>();
                       activeCategory.groups.forEach(group => {
