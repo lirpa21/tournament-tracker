@@ -17,7 +17,7 @@ import ExportMenu from '@/components/ExportMenu';
 import ThirdPlaceTieResolver from '@/components/ThirdPlaceTieResolver';
 import ManualKnockoutSetup from '@/components/ManualKnockoutSetup';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
-import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator } from '@/lib/db';
+import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator, refreshKnockoutIfNeeded } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';
@@ -93,8 +93,34 @@ export default function TournamentPage() {
   const hasMultipleCategories = (tournament?.categories?.length || 0) > 1;
 
   // Match click handler — owners & collaborators can edit
+  // Compute locked groups: groups containing teams from played knockout matches
+  const lockedGroupIds = (() => {
+    if (!activeCategory) return new Set<string>();
+    const playedKnockout = activeCategory.knockoutMatches.filter(m => m.played);
+    if (playedKnockout.length === 0) return new Set<string>();
+
+    const knockoutTeams = new Set<string>();
+    playedKnockout.forEach(m => {
+      if (m.team1) knockoutTeams.add(m.team1);
+      if (m.team2) knockoutTeams.add(m.team2);
+    });
+
+    const locked = new Set<string>();
+    activeCategory.groups.forEach(g => {
+      if (g.teams.some(t => knockoutTeams.has(t))) {
+        locked.add(g.id);
+      }
+    });
+    return locked;
+  })();
+
   const handleMatchClick = (match: Match) => {
     if (!canEdit) return;
+    // Block group match edit if group is locked (teams already played in knockout)
+    if (match.type === 'group' && match.group_id && lockedGroupIds.has(match.group_id)) {
+      alert('Không thể chỉnh sửa trận vòng bảng vì đã có đội trong bảng này thi đấu vòng loại trực tiếp');
+      return;
+    }
     setSelectedMatch(match);
     setMatchModalOpen(true);
   };
@@ -176,6 +202,8 @@ export default function TournamentPage() {
       }
 
       if (savedMatch.type === 'group') {
+        // Refresh knockout bracket if it exists but no match has been played yet
+        await refreshKnockoutIfNeeded(savedCategory.id, tournamentId);
         const generated = await checkAndGenerateKnockout(tournamentId, savedCategory.id);
         if (generated) {
           setActiveTab('knockout');

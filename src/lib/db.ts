@@ -448,11 +448,49 @@ async function clearStaleRankOverride(groupId: string, categoryId: string | null
     currentTied.every((t, i) => t === overrideTeams[i]);
 
   if (!sameTeams) {
-    await supabase
+   await supabase
       .from('groups')
       .update({ rank_override: null })
       .eq('id', groupId);
   }
+}
+
+/**
+ * Refresh knockout bracket after group result change.
+ * Only if no knockout match has been played yet.
+ * Deletes existing knockout so it can be regenerated with new standings.
+ * Returns true if knockout was refreshed.
+ */
+export async function refreshKnockoutIfNeeded(categoryId: string, tournamentId: string): Promise<boolean> {
+  // Check if knockout matches exist
+  const { data: knockoutMatches } = await supabase
+    .from('matches')
+    .select('id, played')
+    .eq('category_id', categoryId)
+    .eq('tournament_id', tournamentId)
+    .in('type', ['knockout', 'thirdplace']);
+
+  if (!knockoutMatches || knockoutMatches.length === 0) return false;
+
+  // If any knockout match has been played, don't refresh
+  if (knockoutMatches.some(m => m.played)) return false;
+
+  // Delete all unplayed knockout matches → will be regenerated
+  const { error } = await supabase
+    .from('matches')
+    .delete()
+    .eq('category_id', categoryId)
+    .eq('tournament_id', tournamentId)
+    .in('type', ['knockout', 'thirdplace']);
+  if (error) throw new Error(error.message);
+
+  // Clear champion + 3rd-place decision on category
+  await supabase
+    .from('categories')
+    .update({ champion: null, eliminated_third_group: null })
+    .eq('id', categoryId);
+
+  return true;
 }
 
 /**
