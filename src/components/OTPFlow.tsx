@@ -98,6 +98,14 @@ export default function OTPFlow({ mode, onComplete }: OTPFlowProps) {
     try {
       await setPassword(password);
       setSuccess(mode === 'register' ? 'Tạo tài khoản thành công!' : 'Đặt lại mật khẩu thành công!');
+      // Notify admin of new registration (fire-and-forget)
+      if (mode === 'register') {
+        fetch('/api/email/admin-notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'new_user', email }),
+        }).catch(() => {}); // Silent fail — don't block user flow
+      }
       setTimeout(() => onComplete(), 1000);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Lỗi đặt mật khẩu';

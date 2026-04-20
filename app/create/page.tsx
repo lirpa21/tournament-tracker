@@ -40,6 +40,18 @@ export default function CreatePage() {
     if (!user) return;
     try {
       const id = await createTournament(data.name, data.categories, user.id, data.startDate, data.location);
+      // Notify admin of new tournament (fire-and-forget)
+      fetch('/api/email/admin-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'new_tournament',
+          email: user.email,
+          tournamentName: data.name,
+          tournamentId: id,
+          categories: data.categories.map(c => c.name),
+        }),
+      }).catch(() => {});
       router.push(`/tournament/${id}`);
     } catch (e) {
       console.error('Error creating tournament:', e);
