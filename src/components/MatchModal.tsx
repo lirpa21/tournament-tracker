@@ -50,6 +50,7 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
   const set1Ref = useRef<HTMLInputElement>(null);
 
   const isRacket = sportType === 'racket';
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Auto-focus on mount
   useEffect(() => {
@@ -319,36 +320,31 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
 
         {/* Footer */}
         <div className="flex items-center gap-3 px-6 py-4 border-t border-white/5">
-          {/* BO badge — racket only */}
-          {isRacket ? (
-            <div className="flex items-center gap-2 flex-1">
-              <span className="px-2 py-0.5 rounded text-[0.65rem] font-medium bg-slate-700/50 text-slate-400">
-                BO{bestOf}
-              </span>
-              <span className={`px-3 py-1 rounded-lg text-sm font-bold border ${
-                isMatchDecided
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                  : 'bg-violet-500/10 text-violet-300 border-violet-500/20'
-              }`}>
-                {totalWon1} - {totalWon2}
-              </span>
-            </div>
-          ) : (
-            <div className="flex-1">
-              {onResetKnockout && match?.played && (match?.type === 'knockout' || match?.type === 'thirdplace') && (
-                <button
-                  onClick={() => {
-                    if (confirm('Huỷ kết quả trận này? Các trận vòng sau liên quan cũng sẽ bị huỷ.')) {
-                      onResetKnockout();
-                    }
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all"
-                >
-                  🔄 Huỷ kết quả
-                </button>
-              )}
-            </div>
-          )}
+          {/* Left side: BO badge (racket) + reset button */}
+          <div className="flex items-center gap-2 flex-1">
+            {isRacket && (
+              <>
+                <span className="px-2 py-0.5 rounded text-[0.65rem] font-medium bg-slate-700/50 text-slate-400">
+                  BO{bestOf}
+                </span>
+                <span className={`px-3 py-1 rounded-lg text-sm font-bold border ${
+                  isMatchDecided
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    : 'bg-violet-500/10 text-violet-300 border-violet-500/20'
+                }`}>
+                  {totalWon1} - {totalWon2}
+                </span>
+              </>
+            )}
+            {onResetKnockout && match?.played && (match?.type === 'knockout' || match?.type === 'thirdplace') && (
+              <button
+                onClick={() => setShowResetConfirm(true)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-all ml-auto"
+              >
+                🔄 Huỷ kết quả
+              </button>
+            )}
+          </div>
           <button
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-white/10 text-slate-300 hover:bg-white/5 transition-all text-sm font-medium"
@@ -362,6 +358,36 @@ export default function MatchModal({ isOpen, match, showPenalty, sportType = 'fo
             Lưu kết quả
           </button>
         </div>
+
+        {/* Reset confirm overlay */}
+        {showResetConfirm && (
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-2xl flex items-center justify-center z-10">
+            <div className="bg-slate-800 border border-white/10 rounded-2xl p-6 max-w-sm mx-4 text-center">
+              <div className="text-3xl mb-3">⚠️</div>
+              <h4 className="text-white font-semibold mb-2">Huỷ kết quả trận đấu?</h4>
+              <p className="text-sm text-slate-400 mb-5">
+                Các trận vòng sau liên quan cũng sẽ bị huỷ kết quả.
+              </p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={() => setShowResetConfirm(false)}
+                  className="px-5 py-2.5 rounded-xl border border-white/10 text-slate-300 hover:bg-white/5 transition-all text-sm font-medium"
+                >
+                  Không
+                </button>
+                <button
+                  onClick={() => {
+                    setShowResetConfirm(false);
+                    onResetKnockout?.();
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-red-500/80 hover:bg-red-500 text-white font-medium text-sm transition-all"
+                >
+                  Huỷ kết quả
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

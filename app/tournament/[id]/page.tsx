@@ -42,6 +42,7 @@ export default function TournamentPage() {
   const [championOpen, setChampionOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lockMessage, setLockMessage] = useState<string | null>(null);
 
   // Export refs
   const contentRef = useRef<HTMLDivElement>(null);
@@ -118,7 +119,7 @@ export default function TournamentPage() {
     if (!canEdit) return;
     // Block group match edit if group is locked (teams already played in knockout)
     if (match.type === 'group' && match.group_id && lockedGroupIds.has(match.group_id)) {
-      alert('Không thể chỉnh sửa trận vòng bảng khi đã có đội trong bảng này thi đấu vòng knockout.\nĐể sửa, hãy vào Vòng Loại Trực Tiếp → mở trận knockout → bấm "Huỷ kết quả" trước.');
+      setLockMessage('Không thể chỉnh sửa trận vòng bảng khi đã có đội trong bảng này thi đấu vòng knockout.\n\nĐể sửa, hãy vào Vòng Loại Trực Tiếp → mở trận knockout → bấm "Huỷ kết quả" trước.');
       return;
     }
     setSelectedMatch(match);
@@ -997,6 +998,34 @@ export default function TournamentPage() {
         champion={activeCategory.champion || ''}
         onClose={() => setChampionOpen(false)}
       />
+
+      {/* Lock notification modal */}
+      {lockMessage && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fadeIn"
+          onClick={() => setLockMessage(null)}
+        >
+          <div
+            className="bg-slate-800 border border-white/10 rounded-2xl w-full max-w-md mx-4 shadow-2xl shadow-black/40 animate-scaleIn"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
+              <h3 className="text-white font-semibold">🔒 Bảng đấu đã khóa</h3>
+            </div>
+            <div className="px-6 py-6">
+              <p className="text-slate-300 text-[0.95rem] whitespace-pre-line">{lockMessage}</p>
+            </div>
+            <div className="flex px-6 py-4 border-t border-white/5 justify-end">
+              <button
+                onClick={() => setLockMessage(null)}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-medium text-sm hover:from-violet-600 hover:to-fuchsia-600 transition-all"
+              >
+                Đã hiểu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
