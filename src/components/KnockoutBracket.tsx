@@ -135,7 +135,9 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
                   if (!name) return { display: null, label: null };
                   if (name.includes('§')) {
                     const [teamName, origin] = name.split('§');
-                    return { display: teamName || null, label: origin };
+                    // Hide label if it contains 'undefined' (non-existent group slots)
+                    const validLabel = origin && !origin.includes('undefined') ? origin : null;
+                    return { display: teamName || null, label: validLabel };
                   }
                   return { display: name, label: null };
                 };

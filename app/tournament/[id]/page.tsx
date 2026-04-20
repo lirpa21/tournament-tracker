@@ -242,9 +242,11 @@ export default function TournamentPage() {
   const hasKnockout = activeCategory.knockoutMatches.length > 0;
 
   // Generate preview bracket for group_knockout when no real knockout yet
+  // Skip for 5/6/7 groups (they use ManualKnockoutSetup)
   const previewBracket = (() => {
     if (hasKnockout || activeCategory.format !== 'group_knockout') return null;
     if (activeCategory.groups.length === 0) return null;
+    if ([5, 6, 7].includes(activeCategory.groups.length)) return null;
 
     const numGroups = activeCategory.groups.length;
     const groupNames = activeCategory.groups.map(g => g.name); // "Bảng A", "Bảng B"...
