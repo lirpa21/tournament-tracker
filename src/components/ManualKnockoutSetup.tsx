@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { Trophy, Plus, X, ArrowRight } from 'lucide-react';
 import { calcStandingsBySport } from '@/lib/tournament-logic';
 import { CategoryFull, GroupWithMatches, Match, SportType } from '@/types/tournament';
@@ -438,6 +438,90 @@ function ManualKnockoutForm({
     }
   };
 
+  // Build bracket rounds for preview
+  const bracketRounds = useMemo(() => {
+    const rounds: { name: string; count: number }[] = [];
+    let count = totalFirstRound;
+    if (count <= 0 || !isPowerOf2) return rounds;
+    rounds.push({ name: getRoundName(count), count });
+    while (count > 1) {
+      count = Math.floor(count / 2);
+      rounds.push({ name: getRoundName(count), count });
+    }
+    return rounds;
+  }, [totalFirstRound, isPowerOf2]);
+
+  // Get team label (rank + group)
+  const getTeamLabel = (teamName: string | null) => {
+    if (!teamName) return null;
+    const found = qualifiedTeams.find(t => t.team === teamName);
+    if (!found) return null;
+    const rankNames = ['Nhất', 'Nhì', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám'];
+    return `${rankNames[found.rank - 1] || `#${found.rank}`} bảng ${found.groupName}`;
+  };
+
+  // SVG connector refs
+  const bracketRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  const drawLines = useCallback(() => {
+    if (!bracketRef.current || !svgRef.current || !isPowerOf2 || bracketRounds.length < 2) return;
+    const container = bracketRef.current;
+    const svg = svgRef.current;
+
+    // Reset transforms
+    container.querySelectorAll<HTMLElement>('[data-r]').forEach(el => { el.style.transform = ''; });
+    void container.offsetHeight;
+
+    // Reposition later rounds
+    for (let rIdx = 1; rIdx < bracketRounds.length; rIdx++) {
+      for (let mIdx = 0; mIdx < bracketRounds[rIdx].count; mIdx++) {
+        const src1 = container.querySelector(`[data-r="${rIdx - 1}"][data-m="${mIdx * 2}"]`);
+        const src2 = container.querySelector(`[data-r="${rIdx - 1}"][data-m="${mIdx * 2 + 1}"]`);
+        const dest = container.querySelector(`[data-r="${rIdx}"][data-m="${mIdx}"]`) as HTMLElement;
+        if (!src1 || !src2 || !dest) continue;
+        const s1 = src1.getBoundingClientRect();
+        const s2 = src2.getBoundingClientRect();
+        const d = dest.getBoundingClientRect();
+        const targetY = (s1.top + s1.height / 2 + s2.top + s2.height / 2) / 2;
+        const offset = targetY - (d.top + d.height / 2);
+        if (Math.abs(offset) > 0.5) dest.style.transform = `translateY(${offset}px)`;
+      }
+      void container.offsetHeight;
+    }
+
+    // Draw SVG lines
+    const cRect = container.getBoundingClientRect();
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const line = (x1: number, y1: number, x2: number, y2: number) => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', String(x1)); l.setAttribute('y1', String(y1));
+      l.setAttribute('x2', String(x2)); l.setAttribute('y2', String(y2));
+      l.setAttribute('stroke', 'rgba(139,92,246,0.3)'); l.setAttribute('stroke-width', '2');
+      svg.appendChild(l);
+    };
+    for (let rIdx = 0; rIdx < bracketRounds.length - 1; rIdx++) {
+      for (let pIdx = 0; pIdx < bracketRounds[rIdx + 1].count; pIdx++) {
+        const m1El = container.querySelector(`[data-r="${rIdx}"][data-m="${pIdx * 2}"]`);
+        const m2El = container.querySelector(`[data-r="${rIdx}"][data-m="${pIdx * 2 + 1}"]`);
+        const nEl = container.querySelector(`[data-r="${rIdx + 1}"][data-m="${pIdx}"]`);
+        if (!m1El || !m2El || !nEl) continue;
+        const m1 = m1El.getBoundingClientRect(), m2 = m2El.getBoundingClientRect(), n = nEl.getBoundingClientRect();
+        const y1v = m1.top + m1.height / 2 - cRect.top, y2v = m2.top + m2.height / 2 - cRect.top;
+        const yN = n.top + n.height / 2 - cRect.top;
+        const xS = m1.right - cRect.left, xE = n.left - cRect.left, xM = (xS + xE) / 2;
+        line(xS, y1v, xM, y1v); line(xS, y2v, xM, y2v); line(xM, y1v, xM, y2v); line(xM, yN, xE, yN);
+      }
+    }
+  }, [bracketRounds, isPowerOf2]);
+
+  useEffect(() => {
+    const timer = requestAnimationFrame(drawLines);
+    const handleResize = () => requestAnimationFrame(drawLines);
+    window.addEventListener('resize', handleResize);
+    return () => { cancelAnimationFrame(timer); window.removeEventListener('resize', handleResize); };
+  }, [drawLines, matchups]);
+
   return (
     <div className="bg-slate-800/40 border border-white/5 rounded-2xl p-6 mt-6">
       <div className="flex items-center gap-3 mb-4">
@@ -505,65 +589,82 @@ function ManualKnockoutForm({
         </div>
       </div>
 
-      {/* Matchups — bracket style */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-        {matchups.map((matchup, idx) => (
-          <div key={idx} className="relative group">
-            {/* Match number label */}
-            <span className="absolute -top-2 left-3 px-1.5 text-[0.6rem] font-bold text-violet-400 bg-slate-800 rounded z-10">
-              Trận {hasExistingKnockout ? existingFirstRound + idx + 1 : idx + 1}
-            </span>
-            <div className="bg-slate-900/60 border border-white/10 rounded-lg overflow-hidden hover:border-violet-500/30 transition-all">
-              {/* Team 1 */}
-              <select
-                value={matchup.team1 || ''}
-                onChange={e => updateMatchup(idx, 'team1', e.target.value || null)}
-                className={`w-full px-3 py-2.5 text-sm border-b border-white/5 outline-none cursor-pointer transition-colors ${
-                  matchup.team1
-                    ? 'bg-slate-900/80 text-white font-medium'
-                    : 'bg-slate-900/40 text-slate-500 italic'
-                } hover:bg-slate-800/80 focus:bg-slate-800`}
-              >
-                <option value="">Chọn đội...</option>
-                {qualifiedTeams
-                  .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team1)
-                  .map(t => (
-                    <option key={t.team} value={t.team}>
-                      {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
-                    </option>
-                  ))}
-              </select>
-              {/* Team 2 */}
-              <select
-                value={matchup.team2 || ''}
-                onChange={e => updateMatchup(idx, 'team2', e.target.value || null)}
-                className={`w-full px-3 py-2.5 text-sm outline-none cursor-pointer transition-colors ${
-                  matchup.team2
-                    ? 'bg-slate-900/80 text-white font-medium'
-                    : 'bg-slate-900/40 text-slate-500 italic'
-                } hover:bg-slate-800/80 focus:bg-slate-800`}
-              >
-                <option value="">Chọn đội...</option>
-                {qualifiedTeams
-                  .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team2)
-                  .map(t => (
-                    <option key={t.team} value={t.team}>
-                      {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
-                    </option>
-                  ))}
-              </select>
+      {/* Bracket-style matchup selector */}
+      <div className="overflow-x-auto pb-2 mb-4">
+        <div ref={bracketRef} className="relative flex gap-0 min-w-max items-start">
+          <svg ref={svgRef} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }} />
+
+          {/* First round — selectable */}
+          <div className="flex-shrink-0 px-1 flex flex-col" style={{ zIndex: 2 }}>
+            <div className="text-center text-xs font-semibold text-amber-400 mb-4 uppercase tracking-wider">
+              {getRoundName(totalFirstRound || matchups.length)}
             </div>
-            {/* Delete button */}
-            {matchups.length > 1 && (
-              <button
-                onClick={() => removeMatchup(idx)}
-                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg text-xs"
-              >
-                ✕
-              </button>
-            )}
+            <div className="flex flex-col gap-4">
+              {matchups.map((matchup, idx) => {
+                const label1 = getTeamLabel(matchup.team1);
+                const label2 = getTeamLabel(matchup.team2);
+                return (
+                  <div key={idx} className="flex items-center gap-0" data-r="0" data-m={idx}>
+                    {/* Labels */}
+                    <div className="w-24 shrink-0 text-right pr-2 flex flex-col gap-0">
+                      <span className={`text-[0.65rem] leading-[26px] truncate ${label1 ? 'text-slate-400' : 'text-transparent'}`}>
+                        {label1 || '.'}
+                      </span>
+                      <span className={`text-[0.65rem] leading-[26px] truncate ${label2 ? 'text-slate-400' : 'text-transparent'}`}>
+                        {label2 || '.'}
+                      </span>
+                    </div>
+                    {/* Bracket box */}
+                    <div className="relative group">
+                      <div className="bg-slate-900/60 border border-white/10 rounded-lg overflow-hidden w-44 hover:border-violet-500/30 transition-all">
+                        <select
+                          value={matchup.team1 || ''}
+                          onChange={e => updateMatchup(idx, 'team1', e.target.value || null)}
+                          className={`w-full px-3 py-1.5 text-xs border-b border-white/5 outline-none cursor-pointer ${matchup.team1 ? 'bg-slate-900/80 text-white font-medium' : 'bg-slate-900/40 text-slate-500 italic'} hover:bg-slate-800/80`}
+                        >
+                          <option value="">Chọn đội...</option>
+                          {qualifiedTeams.filter(t => !assignedTeams.has(t.team) || t.team === matchup.team1).map(t => (
+                            <option key={t.team} value={t.team}>{t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} ({t.groupName})</option>
+                          ))}
+                        </select>
+                        <select
+                          value={matchup.team2 || ''}
+                          onChange={e => updateMatchup(idx, 'team2', e.target.value || null)}
+                          className={`w-full px-3 py-1.5 text-xs outline-none cursor-pointer ${matchup.team2 ? 'bg-slate-900/80 text-white font-medium' : 'bg-slate-900/40 text-slate-500 italic'} hover:bg-slate-800/80`}
+                        >
+                          <option value="">Chọn đội...</option>
+                          {qualifiedTeams.filter(t => !assignedTeams.has(t.team) || t.team === matchup.team2).map(t => (
+                            <option key={t.team} value={t.team}>{t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} ({t.groupName})</option>
+                          ))}
+                        </select>
+                      </div>
+                      {matchups.length > 1 && (
+                        <button onClick={() => removeMatchup(idx)} className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[0.5rem] leading-none">✕</button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        ))}
+
+          {/* Subsequent rounds — TBD */}
+          {isPowerOf2 && bracketRounds.slice(1).map((round, rIdx) => (
+            <div key={rIdx + 1} className="flex-shrink-0 px-5 flex flex-col" style={{ zIndex: 2 }}>
+              <div className="text-center text-xs font-semibold text-violet-400 mb-4 uppercase tracking-wider">
+                {round.count === 1 ? `🏆 ${round.name}` : round.name}
+              </div>
+              <div className="flex flex-col justify-around flex-1" style={{ gap: `${8 + (Math.pow(2, rIdx + 1) - 1) * 40}px` }}>
+                {Array.from({ length: round.count }).map((_, mIdx) => (
+                  <div key={mIdx} data-r={rIdx + 1} data-m={mIdx} className="bg-slate-900/60 border border-white/5 rounded-lg overflow-hidden w-40">
+                    <div className="px-3 py-1.5 text-xs text-slate-600 border-b border-white/5 italic">TBD</div>
+                    <div className="px-3 py-1.5 text-xs text-slate-600 italic">TBD</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Add matchup + validation */}
