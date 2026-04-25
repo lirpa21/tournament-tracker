@@ -247,9 +247,11 @@ function ManualKnockoutForm({
         const allKnockoutMatches: Omit<Match, 'id'>[] = [];
 
         // Always create target number of first-round matches
-        const targetFirstRound = category.knockout_teams ? category.knockout_teams / 2 : filledMatchups.length;
+        // Use knockout_teams if set, otherwise estimate from group count × 2 advancing teams
+        const estimatedTeams = category.knockout_teams || (category.groups.length * 2);
+        const targetFirstRound = Math.max(Math.ceil(estimatedTeams / 2), 2);
         // Ensure target is power of 2
-        const actualTarget = targetFirstRound > 0 ? Math.pow(2, Math.ceil(Math.log2(Math.max(targetFirstRound, filledMatchups.length)))) : filledMatchups.length;
+        const actualTarget = Math.pow(2, Math.ceil(Math.log2(targetFirstRound)));
         const firstName = getRoundName(actualTarget);
 
         // Create all first-round matches: filled ones with teams, rest with null
