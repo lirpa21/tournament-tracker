@@ -232,6 +232,8 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
 function BracketMatch({ match, isFinal, categoryBestOf = 3, onClick }: { match: Match; isFinal: boolean; categoryBestOf?: number; onClick: () => void }) {
   const bestOf = match.best_of ?? categoryBestOf;
   const hasTeams = match.team1 && match.team2;
+  const isWaitingForTeams = !match.team1 && !match.team2 && !match.played;
+  const isFirstRound = match.round_index === 0;
   let t1Class = '';
   let t2Class = '';
 
@@ -265,7 +267,12 @@ function BracketMatch({ match, isFinal, categoryBestOf = 3, onClick }: { match: 
     >
       <div className={`flex items-center justify-between px-3 py-2 border-b border-white/5 gap-2 ${t1Class}`}>
         <span className={`text-base flex-shrink-0 truncate ${match.team1 ? 'text-white' : 'text-slate-600 italic'}`}>
-          {match.team1 || 'TBD'}
+          {match.team1 || (isFirstRound && isWaitingForTeams ? (
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 border-2 border-slate-600 border-t-amber-400 rounded-full animate-spin" />
+              <span className="text-slate-500 text-sm">Đang chờ...</span>
+            </span>
+          ) : 'TBD')}
         </span>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (
@@ -287,7 +294,12 @@ function BracketMatch({ match, isFinal, categoryBestOf = 3, onClick }: { match: 
       </div>
       <div className={`flex items-center justify-between px-3 py-2 gap-2 ${t2Class}`}>
         <span className={`text-base flex-shrink-0 truncate ${match.team2 ? 'text-white' : 'text-slate-600 italic'}`}>
-          {match.team2 || 'TBD'}
+          {match.team2 || (isFirstRound && isWaitingForTeams ? (
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block w-3 h-3 border-2 border-slate-600 border-t-amber-400 rounded-full animate-spin" />
+              <span className="text-slate-500 text-sm">Đang chờ...</span>
+            </span>
+          ) : 'TBD')}
         </span>
         <div className="flex items-center gap-0">
           {hasSets && activeSets.map((s, i) => (

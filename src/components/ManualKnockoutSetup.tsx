@@ -204,9 +204,11 @@ function ManualKnockoutForm({
   // Valid if at least 1 complete matchup exists
   const isValid = filledMatchups.length >= 1;
 
-  // For incremental mode: total matches = existing first round + new FILLED
+  // For incremental mode
   const existingFirstRound = category.knockoutMatches.filter(m => m.round_index === 0).length;
-  const totalFirstRound = hasExistingKnockout ? existingFirstRound + filledMatchups.length : filledMatchups.length;
+  const existingFilledFirstRound = category.knockoutMatches.filter(m => m.round_index === 0 && m.team1 && m.team2).length;
+  const existingEmptyFirstRound = existingFirstRound - existingFilledFirstRound;
+  const totalFirstRound = hasExistingKnockout ? existingFirstRound : filledMatchups.length;
   const isPowerOf2 = totalFirstRound > 0 && (totalFirstRound & (totalFirstRound - 1)) === 0;
 
   const getRoundName = (matchCount: number): string => {
@@ -225,130 +227,34 @@ function ManualKnockoutForm({
       const kbo = category.knockout_best_of as Record<string, number> | null;
 
       if (hasExistingKnockout) {
-        // --- INCREMENTAL MODE: add first-round matches to existing bracket ---
-        const newFirstRoundMatches: Omit<Match, 'id'>[] = [];
-        const startIdx = existingFirstRound;
-        const firstRoundName = category.knockoutMatches.find(m => m.round_index === 0)?.round_name || getRoundName(totalFirstRound);
-        const matchBestOf = kbo?.[firstRoundName] ?? category.best_of ?? null;
+        // --- INCREMENTAL MODE: update empty first-round matches with new teams ---
+        // Find existing empty first-round matches (team1=null, team2=null)
+        const emptyFirstRound = category.knockoutMatches
+          .filter(m => m.round_index === 0 && !m.team1 && !m.team2)
+          .sort((a, b) => a.match_index - b.match_index);
 
-        filledMatchups.forEach((m, idx) => {
-          newFirstRoundMatches.push({
-            tournament_id: tournamentId,
-            category_id: category.id,
-            group_id: null,
-            type: 'knockout',
-            round_index: 0,
-            match_index: startIdx + idx,
-            round_name: firstRoundName,
-            team1: m.team1,
-            team2: m.team2,
-            score1: null,
-            score2: null,
-            penalty1: null,
-            penalty2: null,
-            sets: null,
-            best_of: matchBestOf,
-            played: false,
-            winner: null,
-          });
-        });
-
-        // Insert new first-round matches
-        const { error } = await supabase
-          .from('matches')
-          .insert(newFirstRoundMatches);
-        if (error) throw error;
-
-        // If all groups are done AND total is power of 2, rebuild subsequent rounds
-        if (isPowerOf2) {
-          // Delete old subsequent rounds (round_index > 0) to rebuild
-          await supabase
+        // Update each empty slot with a filled matchup
+        for (let i = 0; i < filledMatchups.length && i < emptyFirstRound.length; i++) {
+          const { error } = await supabase
             .from('matches')
-            .delete()
-            .eq('category_id', category.id)
-            .eq('tournament_id', tournamentId)
-            .eq('type', 'knockout')
-            .gt('round_index', 0);
-
-          // Also delete thirdplace
-          await supabase
-            .from('matches')
-            .delete()
-            .eq('category_id', category.id)
-            .eq('tournament_id', tournamentId)
-            .eq('type', 'thirdplace');
-
-          // Rebuild subsequent rounds
-          let matchCount = totalFirstRound;
-          let roundIndex = 1;
-          const subsequentMatches: Omit<Match, 'id'>[] = [];
-
-          while (matchCount > 1) {
-            matchCount = Math.floor(matchCount / 2);
-            const roundName = getRoundName(matchCount);
-            const bestOf = kbo?.[roundName] ?? category.best_of ?? null;
-            for (let i = 0; i < matchCount; i++) {
-              subsequentMatches.push({
-                tournament_id: tournamentId,
-                category_id: category.id,
-                group_id: null,
-                type: 'knockout',
-                round_index: roundIndex,
-                match_index: i,
-                round_name: roundName,
-                team1: null,
-                team2: null,
-                score1: null,
-                score2: null,
-                penalty1: null,
-                penalty2: null,
-                sets: null,
-                best_of: bestOf,
-                played: false,
-                winner: null,
-              });
-            }
-            roundIndex++;
-          }
-
-          // Third-place match
-          if (hasThirdPlace) {
-            subsequentMatches.push({
-              tournament_id: tournamentId,
-              category_id: category.id,
-              group_id: null,
-              type: 'thirdplace',
-              round_index: null,
-              match_index: 0,
-              round_name: 'Tranh Hạng 3',
-              team1: null,
-              team2: null,
-              score1: null,
-              score2: null,
-              penalty1: null,
-              penalty2: null,
-              sets: null,
-              best_of: kbo?.['Tranh Hạng 3'] ?? category.best_of ?? null,
-              played: false,
-              winner: null,
-            });
-          }
-
-          if (subsequentMatches.length > 0) {
-            const { error: err2 } = await supabase
-              .from('matches')
-              .insert(subsequentMatches);
-            if (err2) throw err2;
-          }
+            .update({ team1: filledMatchups[i].team1, team2: filledMatchups[i].team2 })
+            .eq('id', emptyFirstRound[i].id);
+          if (error) throw error;
         }
+        // No need to rebuild subsequent rounds — full bracket already exists from initial creation
       } else {
         // --- FULL MODE: first-time generation ---
         const allKnockoutMatches: Omit<Match, 'id'>[] = [];
 
-        // Use target knockout size for round naming (or next power of 2)
-        const targetSize = category.knockout_teams ? category.knockout_teams / 2 : matchups.length;
-        const firstName = isPowerOf2 ? getRoundName(filledMatchups.length) : getRoundName(targetSize);
-        filledMatchups.forEach((m, idx) => {
+        // Always create target number of first-round matches
+        const targetFirstRound = category.knockout_teams ? category.knockout_teams / 2 : filledMatchups.length;
+        // Ensure target is power of 2
+        const actualTarget = targetFirstRound > 0 ? Math.pow(2, Math.ceil(Math.log2(Math.max(targetFirstRound, filledMatchups.length)))) : filledMatchups.length;
+        const firstName = getRoundName(actualTarget);
+
+        // Create all first-round matches: filled ones with teams, rest with null
+        for (let idx = 0; idx < actualTarget; idx++) {
+          const filled = filledMatchups[idx];
           const matchBestOf = kbo?.[firstName] ?? category.best_of ?? null;
           allKnockoutMatches.push({
             tournament_id: tournamentId,
@@ -358,8 +264,8 @@ function ManualKnockoutForm({
             round_index: 0,
             match_index: idx,
             round_name: firstName,
-            team1: m.team1,
-            team2: m.team2,
+            team1: filled?.team1 || null,
+            team2: filled?.team2 || null,
             score1: null,
             score2: null,
             penalty1: null,
@@ -369,49 +275,24 @@ function ManualKnockoutForm({
             played: false,
             winner: null,
           });
-        });
+        }
 
-        // Generate subsequent rounds only if power of 2
-        if (isPowerOf2) {
-          let matchCount = filledMatchups.length;
-          let roundIndex = 1;
-          while (matchCount > 1) {
-            matchCount = Math.floor(matchCount / 2);
-            const roundName = getRoundName(matchCount);
-            const matchBestOf = kbo?.[roundName] ?? category.best_of ?? null;
-            for (let i = 0; i < matchCount; i++) {
-              allKnockoutMatches.push({
-                tournament_id: tournamentId,
-                category_id: category.id,
-                group_id: null,
-                type: 'knockout',
-                round_index: roundIndex,
-                match_index: i,
-                round_name: roundName,
-                team1: null,
-                team2: null,
-                score1: null,
-                score2: null,
-                penalty1: null,
-                penalty2: null,
-                sets: null,
-                best_of: matchBestOf,
-                played: false,
-                winner: null,
-              });
-            }
-            roundIndex++;
-          }
-
-          if (hasThirdPlace) {
+        // Always generate subsequent rounds
+        let matchCount = actualTarget;
+        let roundIndex = 1;
+        while (matchCount > 1) {
+          matchCount = Math.floor(matchCount / 2);
+          const roundName = getRoundName(matchCount);
+          const matchBestOf = kbo?.[roundName] ?? category.best_of ?? null;
+          for (let i = 0; i < matchCount; i++) {
             allKnockoutMatches.push({
               tournament_id: tournamentId,
               category_id: category.id,
               group_id: null,
-              type: 'thirdplace',
-              round_index: null,
-              match_index: 0,
-              round_name: 'Tranh Hạng 3',
+              type: 'knockout',
+              round_index: roundIndex,
+              match_index: i,
+              round_name: roundName,
               team1: null,
               team2: null,
               score1: null,
@@ -419,11 +300,34 @@ function ManualKnockoutForm({
               penalty1: null,
               penalty2: null,
               sets: null,
-              best_of: kbo?.['Tranh Hạng 3'] ?? category.best_of ?? null,
+              best_of: matchBestOf,
               played: false,
               winner: null,
             });
           }
+          roundIndex++;
+        }
+
+        if (hasThirdPlace) {
+          allKnockoutMatches.push({
+            tournament_id: tournamentId,
+            category_id: category.id,
+            group_id: null,
+            type: 'thirdplace',
+            round_index: null,
+            match_index: 0,
+            round_name: 'Tranh Hạng 3',
+            team1: null,
+            team2: null,
+            score1: null,
+            score2: null,
+            penalty1: null,
+            penalty2: null,
+            sets: null,
+            best_of: kbo?.['Tranh Hạng 3'] ?? category.best_of ?? null,
+            played: false,
+            winner: null,
+          });
         }
 
         const { error } = await supabase
@@ -536,8 +440,8 @@ function ManualKnockoutForm({
             {hasExistingKnockout ? 'Thêm cặp đấu knockout' : 'Thiết lập vòng loại trực tiếp'}
           </h3>
           <p className="text-xs text-slate-400">
-            {hasExistingKnockout
-              ? `Thêm đội từ bảng vừa hoàn thành (${existingFirstRound} cặp hiện có)`
+             {hasExistingKnockout
+              ? `Chọn đội cho ${existingEmptyFirstRound} trận còn trống (${existingFilledFirstRound}/${existingFirstRound} đã có đội)`
               : 'Chọn các cặp đấu từ đội đã qua vòng bảng'}
           </p>
         </div>
