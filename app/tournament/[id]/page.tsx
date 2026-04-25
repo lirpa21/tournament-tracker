@@ -888,12 +888,37 @@ export default function TournamentPage() {
                   })()
                   : activeCategory.format === 'knockout_only' ? null
                   : [5, 6, 7].includes(activeCategory.groups.length) ? (
-                    <ManualKnockoutSetup
-                      category={activeCategory}
-                      tournamentId={tournamentId}
-                      onGenerated={loadTournament}
-                      canEdit={canEdit}
-                    />
+                    canEdit ? (
+                      <ManualKnockoutSetup
+                        category={activeCategory}
+                        tournamentId={tournamentId}
+                        onGenerated={loadTournament}
+                        canEdit={canEdit}
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-16 text-center">
+                        <div className="w-16 h-16 bg-gradient-to-br from-amber-400/20 to-orange-500/20 rounded-2xl flex items-center justify-center mb-4">
+                          <span className="text-3xl">⏳</span>
+                        </div>
+                        <h3 className="text-white font-semibold text-lg mb-2">Đang chờ thiết lập vòng loại</h3>
+                        <p className="text-sm text-slate-400 max-w-md mb-4">
+                          Chủ giải đang thiết lập các cặp đấu vòng loại trực tiếp. Sơ đồ sẽ hiển thị khi có cặp đấu được xác nhận.
+                        </p>
+                        <div className="flex flex-wrap gap-2 justify-center">
+                          {activeCategory.groups.map(g => {
+                            const done = g.matches.filter(m => m.type === 'group').length > 0 
+                              && g.matches.filter(m => m.type === 'group').every(m => m.played);
+                            return (
+                              <span key={g.id} className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
+                                done ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/50 text-slate-500'
+                              }`}>
+                                {done ? '✅' : '⏳'} {g.name}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )
                   ) : previewBracket ? (
                     <div>
                       {progress.percent < 100 && (
