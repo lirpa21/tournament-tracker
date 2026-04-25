@@ -505,48 +505,61 @@ function ManualKnockoutForm({
         </div>
       </div>
 
-      {/* Matchups */}
-      <div className="space-y-3 mb-6">
+      {/* Matchups — bracket style */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
         {matchups.map((matchup, idx) => (
-          <div key={idx} className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 w-8 text-right shrink-0">
-              #{hasExistingKnockout ? existingFirstRound + idx + 1 : idx + 1}
+          <div key={idx} className="relative group">
+            {/* Match number label */}
+            <span className="absolute -top-2 left-3 px-1.5 text-[0.6rem] font-bold text-violet-400 bg-slate-800 rounded z-10">
+              Trận {hasExistingKnockout ? existingFirstRound + idx + 1 : idx + 1}
             </span>
-            <select
-              value={matchup.team1 || ''}
-              onChange={e => updateMatchup(idx, 'team1', e.target.value || null)}
-              className="flex-1 px-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-sm text-white focus:border-violet-500 outline-none"
-            >
-              <option value="">Chọn đội...</option>
-              {qualifiedTeams
-                .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team1)
-                .map(t => (
-                  <option key={t.team} value={t.team}>
-                    {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
-                  </option>
-                ))}
-            </select>
-            <span className="text-slate-500 text-xs">vs</span>
-            <select
-              value={matchup.team2 || ''}
-              onChange={e => updateMatchup(idx, 'team2', e.target.value || null)}
-              className="flex-1 px-3 py-2.5 bg-slate-900/50 border border-white/10 rounded-xl text-sm text-white focus:border-violet-500 outline-none"
-            >
-              <option value="">Chọn đội...</option>
-              {qualifiedTeams
-                .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team2)
-                .map(t => (
-                  <option key={t.team} value={t.team}>
-                    {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
-                  </option>
-                ))}
-            </select>
+            <div className="bg-slate-900/60 border border-white/10 rounded-lg overflow-hidden hover:border-violet-500/30 transition-all">
+              {/* Team 1 */}
+              <select
+                value={matchup.team1 || ''}
+                onChange={e => updateMatchup(idx, 'team1', e.target.value || null)}
+                className={`w-full px-3 py-2.5 text-sm border-b border-white/5 outline-none cursor-pointer transition-colors ${
+                  matchup.team1
+                    ? 'bg-slate-900/80 text-white font-medium'
+                    : 'bg-slate-900/40 text-slate-500 italic'
+                } hover:bg-slate-800/80 focus:bg-slate-800`}
+              >
+                <option value="">Chọn đội...</option>
+                {qualifiedTeams
+                  .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team1)
+                  .map(t => (
+                    <option key={t.team} value={t.team}>
+                      {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
+                    </option>
+                  ))}
+              </select>
+              {/* Team 2 */}
+              <select
+                value={matchup.team2 || ''}
+                onChange={e => updateMatchup(idx, 'team2', e.target.value || null)}
+                className={`w-full px-3 py-2.5 text-sm outline-none cursor-pointer transition-colors ${
+                  matchup.team2
+                    ? 'bg-slate-900/80 text-white font-medium'
+                    : 'bg-slate-900/40 text-slate-500 italic'
+                } hover:bg-slate-800/80 focus:bg-slate-800`}
+              >
+                <option value="">Chọn đội...</option>
+                {qualifiedTeams
+                  .filter(t => !assignedTeams.has(t.team) || t.team === matchup.team2)
+                  .map(t => (
+                    <option key={t.team} value={t.team}>
+                      {t.rank === 1 ? '🥇' : t.rank === 2 ? '🥈' : t.rank === 3 ? '🥉' : `#${t.rank}`} {t.team} (Bảng {t.groupName})
+                    </option>
+                  ))}
+              </select>
+            </div>
+            {/* Delete button */}
             {matchups.length > 1 && (
               <button
                 onClick={() => removeMatchup(idx)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg text-xs"
               >
-                <X className="w-4 h-4" />
+                ✕
               </button>
             )}
           </div>
