@@ -176,17 +176,17 @@ function ManualKnockoutForm({
   completedGroups: CategoryFull['groups'];
   incompleteGroups: CategoryFull['groups'];
 }) {
-  const knockoutTeams = category.knockout_teams;
-  const initialMatchups = hasExistingKnockout ? 1 : (knockoutTeams ? knockoutTeams / 2 : 2);
-
   const [matchups, setMatchups] = useState<{ team1: string | null; team2: string | null }[]>(
-    Array.from({ length: Math.min(initialMatchups, Math.floor(qualifiedTeams.length / 2)) || 1 }, () => ({ team1: null, team2: null }))
+    [{ team1: null, team2: null }]
   );
   const [saving, setSaving] = useState(false);
   const [hasThirdPlace, setHasThirdPlace] = useState(category.has_third_place);
 
   const assignedTeams = new Set(matchups.flatMap(m => [m.team1, m.team2].filter(Boolean)));
   const availableTeams = qualifiedTeams.filter(t => !assignedTeams.has(t.team));
+
+  // Only count matchups where BOTH teams are selected
+  const filledMatchups = matchups.filter(m => m.team1 && m.team2);
 
   const updateMatchup = (idx: number, field: 'team1' | 'team2', value: string | null) => {
     setMatchups(prev => prev.map((m, i) => i === idx ? { ...m, [field]: value } : m));
@@ -201,11 +201,12 @@ function ManualKnockoutForm({
     setMatchups(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const isValid = matchups.length >= 1 && matchups.every(m => m.team1 && m.team2);
+  // Valid if at least 1 complete matchup exists
+  const isValid = filledMatchups.length >= 1;
 
-  // For incremental mode: total matches = existing first round + new
+  // For incremental mode: total matches = existing first round + new FILLED
   const existingFirstRound = category.knockoutMatches.filter(m => m.round_index === 0).length;
-  const totalFirstRound = hasExistingKnockout ? existingFirstRound + matchups.length : matchups.length;
+  const totalFirstRound = hasExistingKnockout ? existingFirstRound + filledMatchups.length : filledMatchups.length;
   const isPowerOf2 = totalFirstRound > 0 && (totalFirstRound & (totalFirstRound - 1)) === 0;
 
   const getRoundName = (matchCount: number): string => {
@@ -230,7 +231,7 @@ function ManualKnockoutForm({
         const firstRoundName = category.knockoutMatches.find(m => m.round_index === 0)?.round_name || getRoundName(totalFirstRound);
         const matchBestOf = kbo?.[firstRoundName] ?? category.best_of ?? null;
 
-        matchups.forEach((m, idx) => {
+        filledMatchups.forEach((m, idx) => {
           newFirstRoundMatches.push({
             tournament_id: tournamentId,
             category_id: category.id,
@@ -346,8 +347,8 @@ function ManualKnockoutForm({
 
         // Use target knockout size for round naming (or next power of 2)
         const targetSize = category.knockout_teams ? category.knockout_teams / 2 : matchups.length;
-        const firstName = isPowerOf2 ? getRoundName(matchups.length) : getRoundName(targetSize);
-        matchups.forEach((m, idx) => {
+        const firstName = isPowerOf2 ? getRoundName(filledMatchups.length) : getRoundName(targetSize);
+        filledMatchups.forEach((m, idx) => {
           const matchBestOf = kbo?.[firstName] ?? category.best_of ?? null;
           allKnockoutMatches.push({
             tournament_id: tournamentId,
@@ -372,7 +373,7 @@ function ManualKnockoutForm({
 
         // Generate subsequent rounds only if power of 2
         if (isPowerOf2) {
-          let matchCount = matchups.length;
+          let matchCount = filledMatchups.length;
           let roundIndex = 1;
           while (matchCount > 1) {
             matchCount = Math.floor(matchCount / 2);
@@ -717,12 +718,12 @@ function ManualKnockoutForm({
         ) : hasExistingKnockout ? (
           <>
             <Plus className="w-4 h-4" />
-            Thêm {matchups.length} cặp đấu{isPowerOf2 ? ` → ${getRoundName(totalFirstRound)}` : ''}
+            Thêm {filledMatchups.length} cặp đấu{isPowerOf2 ? ` → ${getRoundName(totalFirstRound)}` : ''}
           </>
         ) : (
           <>
             <Trophy className="w-4 h-4" />
-            Lưu {matchups.length} cặp đấu{isPowerOf2 ? ` → ${getRoundName(matchups.length)}` : ''}
+            Lưu {filledMatchups.length} cặp đấu{isPowerOf2 ? ` → ${getRoundName(filledMatchups.length)}` : ''}
           </>
         )}
       </button>
