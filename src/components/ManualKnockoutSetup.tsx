@@ -344,7 +344,9 @@ function ManualKnockoutForm({
         // --- FULL MODE: first-time generation ---
         const allKnockoutMatches: Omit<Match, 'id'>[] = [];
 
-        const firstName = getRoundName(matchups.length);
+        // Use target knockout size for round naming (or next power of 2)
+        const targetSize = category.knockout_teams ? category.knockout_teams / 2 : matchups.length;
+        const firstName = isPowerOf2 ? getRoundName(matchups.length) : getRoundName(targetSize);
         matchups.forEach((m, idx) => {
           const matchBestOf = kbo?.[firstName] ?? category.best_of ?? null;
           allKnockoutMatches.push({
@@ -720,7 +722,7 @@ function ManualKnockoutForm({
         ) : (
           <>
             <Trophy className="w-4 h-4" />
-            Tạo vòng loại trực tiếp ({matchups.length} cặp{isPowerOf2 ? ` → ${getRoundName(matchups.length)}` : ''})
+            Lưu {matchups.length} cặp đấu{isPowerOf2 ? ` → ${getRoundName(matchups.length)}` : ''}
           </>
         )}
       </button>

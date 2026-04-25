@@ -874,6 +874,15 @@ export default function TournamentPage() {
                             </button>
                           </div>
                         )}
+                        {/* For 5/6/7 groups: show ManualKnockoutSetup below bracket to add more matches */}
+                        {[5, 6, 7].includes(activeCategory.groups.length) && canEdit && (
+                          <ManualKnockoutSetup
+                            category={activeCategory}
+                            tournamentId={tournamentId}
+                            onGenerated={loadTournament}
+                            canEdit={canEdit}
+                          />
+                        )}
                       </div>
                     );
                   })()
