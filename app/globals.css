@@ -204,6 +204,7 @@ input[type="number"] {
 .group-grid {
   gap: 1.5rem;
   justify-content: center;
+  align-items: start;
   grid-template-columns: minmax(0, 500px);
 }
 
