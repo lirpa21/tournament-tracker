@@ -729,27 +729,44 @@ export default function TournamentPage() {
                   onSelect={setMobileGroupIdx}
                 />
 
-                {/* Desktop: show all groups in grid */}
-                <div ref={contentRef}
-                  className={`hidden lg:grid group-grid ${
-                    activeCategory.groups.length >= 5 ? 'cols-3' :
-                    activeCategory.groups.length === 4 ? 'cols-2' :
-                    activeCategory.groups.length === 3 ? 'cols-3' :
-                    activeCategory.groups.length === 2 ? 'cols-2' : ''
-                  }`}
-                >
-                  {activeCategory.groups.map(group => (
-                    <GroupCard
-                      key={group.id}
-                      group={group}
-                      sportType={activeCategory.sport_type}
-                      bestOf={activeCategory.best_of}
-                      onMatchClick={handleMatchClick}
-                      isOwner={canEdit}
-                      onTieResolved={loadTournament}
-                    />
-                  ))}
-                </div>
+                {/* Desktop: show all groups in masonry layout */}
+                {(() => {
+                  const groups = activeCategory.groups;
+                  const numCols = groups.length >= 5 ? 3 :
+                    groups.length === 4 ? 2 :
+                    groups.length === 3 ? 3 :
+                    groups.length === 2 ? 2 : 1;
+                  const colsClass = numCols === 3 ? 'cols-3' : numCols === 2 ? 'cols-2' : '';
+                  // Reorder for CSS columns: columns flow top→bottom, so we
+                  // interleave by column to maintain horizontal reading order
+                  // e.g. 5 items, 3 cols → [A,D, B,E, C] renders as:
+                  //   Col1: A,D | Col2: B,E | Col3: C
+                  const rows = Math.ceil(groups.length / numCols);
+                  const reordered: typeof groups = [];
+                  for (let col = 0; col < numCols; col++) {
+                    for (let row = 0; row < rows; row++) {
+                      const idx = row * numCols + col;
+                      if (idx < groups.length) reordered.push(groups[idx]);
+                    }
+                  }
+                  return (
+                    <div ref={contentRef}
+                      className={`hidden lg:block group-grid ${colsClass}`}
+                    >
+                      {reordered.map(group => (
+                        <GroupCard
+                          key={group.id}
+                          group={group}
+                          sportType={activeCategory.sport_type}
+                          bestOf={activeCategory.best_of}
+                          onMatchClick={handleMatchClick}
+                          isOwner={canEdit}
+                          onTieResolved={loadTournament}
+                        />
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {/* Mobile: show only selected group */}
                 <div className="lg:hidden" ref={activeCategory.groups.length <= 1 ? contentRef : undefined}>
