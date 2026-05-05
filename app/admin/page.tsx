@@ -276,12 +276,12 @@ export default function AdminPage() {
               <>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                   {[
-                    { label: 'Tổng người dùng', value: stats.total_users, icon: <Users className="w-5 h-5" />, color: 'from-violet-500 to-purple-500', bg: 'bg-violet-500/10' },
-                    { label: 'Tổng giải đấu', value: stats.total_tournaments, icon: <Trophy className="w-5 h-5" />, color: 'from-amber-500 to-orange-500', bg: 'bg-amber-500/10' },
-                    { label: 'Đang hoạt động', value: stats.active_tournaments, icon: <Activity className="w-5 h-5" />, color: 'from-emerald-500 to-teal-500', bg: 'bg-emerald-500/10' },
-                    { label: 'Tổng trận đấu', value: stats.total_matches, icon: <BarChart3 className="w-5 h-5" />, color: 'from-cyan-500 to-blue-500', bg: 'bg-cyan-500/10' },
+                    { label: 'Tổng người dùng', value: stats.total_users, icon: <Users className="w-5 h-5" />, color: 'from-violet-500 to-purple-500', bg: 'bg-violet-500/10', tab: 'users' as Tab },
+                    { label: 'Tổng giải đấu', value: stats.total_tournaments, icon: <Trophy className="w-5 h-5" />, color: 'from-amber-500 to-orange-500', bg: 'bg-amber-500/10', tab: 'tournaments' as Tab },
+                    { label: 'Đang hoạt động', value: stats.active_tournaments, icon: <Activity className="w-5 h-5" />, color: 'from-emerald-500 to-teal-500', bg: 'bg-emerald-500/10', tab: 'tournaments' as Tab },
+                    { label: 'Tổng trận đấu', value: stats.total_matches, icon: <BarChart3 className="w-5 h-5" />, color: 'from-cyan-500 to-blue-500', bg: 'bg-cyan-500/10', tab: 'tournaments' as Tab },
                   ].map((card, i) => (
-                    <div key={i} className={`p-5 rounded-2xl ${card.bg} border border-white/5`}>
+                    <div key={i} onClick={() => setActiveTab(card.tab)} className={`p-5 rounded-2xl ${card.bg} border border-white/5 cursor-pointer hover:border-white/15 hover:scale-[1.02] transition-all`}>
                       <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center mb-3 text-white`}>
                         {card.icon}
                       </div>
@@ -294,12 +294,12 @@ export default function AdminPage() {
                 {/* Secondary stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
-                    { label: 'Hoàn thành', value: stats.completed_tournaments, sub: 'giải đấu' },
-                    { label: 'Trận đã đấu', value: stats.played_matches, sub: `/ ${stats.total_matches} trận` },
-                    { label: 'User mới (7 ngày)', value: stats.recent_signups_7d, sub: 'người dùng', icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> },
-                    { label: 'Giải mới (7 ngày)', value: stats.recent_tournaments_7d, sub: 'giải đấu', icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> },
+                    { label: 'Hoàn thành', value: stats.completed_tournaments, sub: 'giải đấu', tab: 'tournaments' as Tab },
+                    { label: 'Trận đã đấu', value: stats.played_matches, sub: `/ ${stats.total_matches} trận`, tab: 'tournaments' as Tab },
+                    { label: 'User mới (7 ngày)', value: stats.recent_signups_7d, sub: 'người dùng', icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />, tab: 'users' as Tab },
+                    { label: 'Giải mới (7 ngày)', value: stats.recent_tournaments_7d, sub: 'giải đấu', icon: <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />, tab: 'tournaments' as Tab },
                   ].map((s, i) => (
-                    <div key={i} className="p-4 rounded-xl bg-slate-800/30 border border-white/5">
+                    <div key={i} onClick={() => setActiveTab(s.tab)} className="p-4 rounded-xl bg-slate-800/30 border border-white/5 cursor-pointer hover:border-white/15 hover:bg-slate-800/50 transition-all">
                       <div className="flex items-center gap-1.5 mb-1">
                         <p className="text-lg font-bold text-white">{s.value}</p>
                         {s.icon}
