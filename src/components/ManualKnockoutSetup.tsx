@@ -176,29 +176,27 @@ function ManualKnockoutForm({
   completedGroups: CategoryFull['groups'];
   incompleteGroups: CategoryFull['groups'];
 }) {
+  // Fixed slot count from knockout_teams setting
+  const estimatedTeams = category.knockout_teams || (category.groups.length * 2);
+  const targetSlots = Math.pow(2, Math.ceil(Math.log2(Math.max(Math.ceil(estimatedTeams / 2), 2))));
+  // For incremental: only show empty slots
+  const emptySlotCount = hasExistingKnockout
+    ? category.knockoutMatches.filter(m => m.round_index === 0 && !m.team1 && !m.team2).length
+    : targetSlots;
+
   const [matchups, setMatchups] = useState<{ team1: string | null; team2: string | null }[]>(
-    [{ team1: null, team2: null }]
+    Array.from({ length: emptySlotCount }, () => ({ team1: null, team2: null }))
   );
   const [saving, setSaving] = useState(false);
   const [hasThirdPlace, setHasThirdPlace] = useState(category.has_third_place);
 
   const assignedTeams = new Set(matchups.flatMap(m => [m.team1, m.team2].filter(Boolean)));
-  const availableTeams = qualifiedTeams.filter(t => !assignedTeams.has(t.team));
 
   // Only count matchups where BOTH teams are selected
   const filledMatchups = matchups.filter(m => m.team1 && m.team2);
 
   const updateMatchup = (idx: number, field: 'team1' | 'team2', value: string | null) => {
     setMatchups(prev => prev.map((m, i) => i === idx ? { ...m, [field]: value } : m));
-  };
-
-  const addMatchup = () => {
-    setMatchups(prev => [...prev, { team1: null, team2: null }]);
-  };
-
-  const removeMatchup = (idx: number) => {
-    if (matchups.length <= 1) return;
-    setMatchups(prev => prev.filter((_, i) => i !== idx));
   };
 
   // Valid if at least 1 complete matchup exists
@@ -547,9 +545,6 @@ function ManualKnockoutForm({
                           ))}
                         </select>
                       </div>
-                      {matchups.length > 1 && (
-                        <button onClick={() => removeMatchup(idx)} className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[0.5rem] leading-none">✕</button>
-                      )}
                     </div>
                   </div>
                 );
@@ -576,25 +571,7 @@ function ManualKnockoutForm({
         </div>
       </div>
 
-      {/* Add matchup + validation */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        {availableTeams.length >= 2 && (
-          <button
-            onClick={addMatchup}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white/5 text-slate-400 border border-white/10 hover:bg-white/10 transition-all"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Thêm cặp đấu
-          </button>
-        )}
 
-        {!isPowerOf2 && matchups.length > 0 && (
-          <span className="text-xs text-amber-400">
-            ⚠ Tổng số cặp vòng 1 phải là 2, 4, 8, 16 (hiện: {totalFirstRound})
-            {incompleteGroups.length > 0 && ' — có thể thêm sau khi các bảng khác hoàn thành'}
-          </span>
-        )}
-      </div>
 
       {/* Third place option — only for full setup or final incremental */}
       {(!hasExistingKnockout || isPowerOf2) && (

@@ -863,32 +863,7 @@ export async function advanceKnockoutWinner(
         .update({ champion: tournamentChampion })
         .eq('id', tournamentId);
 
-      // Send congratulation email to tournament owner (fire-and-forget)
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        const { data: tData } = await supabase
-          .from('tournaments')
-          .select('name, user_id')
-          .eq('id', tournamentId)
-          .single();
 
-        const ownerEmail = (tData && user && tData.user_id === user.id) ? user.email : null;
-
-        if (ownerEmail && tData) {
-          fetch('/api/email/congratulation', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: ownerEmail,
-              tournamentName: tData.name,
-              champion: tournamentChampion,
-              tournamentId,
-            }),
-          }).catch(() => {});
-        }
-      } catch {
-        // Silently ignore email errors
-      }
     }
   }
 }

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import {
   BarChart3, Users, Trophy, Search, Trash2, Ban,
   ShieldCheck, ShieldOff, ArrowLeft, Activity, UserX,
-  TrendingUp, Loader2, ChevronLeft, ChevronRight, ExternalLink, Crown
+  TrendingUp, Loader2, ChevronLeft, ChevronRight, ExternalLink, Crown, Mail
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -50,6 +50,9 @@ export default function AdminPage() {
     message: string;
     onConfirm: () => Promise<void>;
   } | null>(null);
+
+  // Email sending state
+  const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
 
   // Check admin
   useEffect(() => {
@@ -167,6 +170,32 @@ export default function AdminPage() {
         loadUsers();
       },
     });
+  };
+
+  const handleSendEmail = async (t: AdminTournament) => {
+    setSendingEmailId(t.id);
+    try {
+      const res = await fetch('/api/email/congratulation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: t.owner_email,
+          tournamentName: t.name,
+          champion: t.champion,
+          tournamentId: t.id,
+        }),
+      });
+      if (res.ok) {
+        alert(`✅ Đã gửi email chúc mừng đến ${t.owner_email}`);
+      } else {
+        const data = await res.json();
+        alert(`❌ Gửi email thất bại: ${data.error || 'Unknown error'}`);
+      }
+    } catch (err) {
+      alert('❌ Lỗi kết nối khi gửi email');
+    } finally {
+      setSendingEmailId(null);
+    }
   };
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -565,13 +594,29 @@ export default function AdminPage() {
                             </td>
                             <td className="py-3 px-4 text-slate-400">{formatDate(t.created_at)}</td>
                             <td className="py-3 px-4 text-right">
-                              <button
-                                onClick={() => handleDeleteTournament(t)}
-                                title="Xoá giải đấu"
-                                className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-all"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div className="flex items-center justify-end gap-1">
+                                {/* Send email — only for completed tournaments */}
+                                {t.champion && (
+                                  <button
+                                    onClick={() => handleSendEmail(t)}
+                                    disabled={sendingEmailId === t.id}
+                                    title="Gửi email chúc mừng"
+                                    className="p-2 rounded-lg text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-50"
+                                  >
+                                    {sendingEmailId === t.id
+                                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                                      : <Mail className="w-4 h-4" />
+                                    }
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => handleDeleteTournament(t)}
+                                  title="Xoá giải đấu"
+                                  className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-all"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
