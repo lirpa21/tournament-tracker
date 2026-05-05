@@ -729,9 +729,9 @@ export default function TournamentPage() {
                   onSelect={setMobileGroupIdx}
                 />
 
-                {/* Desktop: show all groups in grid */}
+                {/* Desktop: show all groups in masonry layout */}
                 <div ref={contentRef}
-                  className={`hidden lg:grid group-grid ${
+                  className={`hidden lg:block group-grid ${
                     activeCategory.groups.length >= 5 ? 'cols-3' :
                     activeCategory.groups.length === 4 ? 'cols-2' :
                     activeCategory.groups.length === 3 ? 'cols-3' :
