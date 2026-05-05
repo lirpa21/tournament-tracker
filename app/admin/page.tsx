@@ -595,20 +595,18 @@ export default function AdminPage() {
                             <td className="py-3 px-4 text-slate-400">{formatDate(t.created_at)}</td>
                             <td className="py-3 px-4 text-right">
                               <div className="flex items-center justify-end gap-1">
-                                {/* Send email — only for completed tournaments */}
-                                {t.champion && (
-                                  <button
-                                    onClick={() => handleSendEmail(t)}
-                                    disabled={sendingEmailId === t.id}
-                                    title="Gửi email chúc mừng"
-                                    className="p-2 rounded-lg text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-50"
-                                  >
-                                    {sendingEmailId === t.id
-                                      ? <Loader2 className="w-4 h-4 animate-spin" />
-                                      : <Mail className="w-4 h-4" />
-                                    }
-                                  </button>
-                                )}
+                                {/* Send email */}
+                                <button
+                                  onClick={() => handleSendEmail(t)}
+                                  disabled={sendingEmailId === t.id}
+                                  title="Gửi email chúc mừng"
+                                  className="p-2 rounded-lg text-violet-400 hover:bg-violet-500/10 transition-all disabled:opacity-50"
+                                >
+                                  {sendingEmailId === t.id
+                                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                                    : <Mail className="w-4 h-4" />
+                                  }
+                                </button>
                                 <button
                                   onClick={() => handleDeleteTournament(t)}
                                   title="Xoá giải đấu"
