@@ -495,110 +495,19 @@ export async function refreshKnockoutIfNeeded(categoryId: string, tournamentId: 
 
 /**
  * Reset a knockout match result — cascade clears subsequent rounds.
- * Removes winner from next round, recursively resets if next round was also played.
- * Also handles third-place match (removes loser from 3rd-place).
+ * Uses database RPC for transactional safety.
  */
 export async function resetKnockoutMatch(
   matchId: string,
   categoryId: string,
   tournamentId: string
 ): Promise<void> {
-  // Get the match info
-  const { data: match } = await supabase
-    .from('matches')
-    .select('*')
-    .eq('id', matchId)
-    .single();
-
-  if (!match || !match.played) return;
-
-  const roundIndex = match.round_index;
-  const matchIndex = match.match_index;
-  const winner = match.winner;
-  const loser = winner === match.team1 ? match.team2 : match.team1;
-
-  // 1. Reset this match
-  await supabase
-    .from('matches')
-    .update({
-      score1: null, score2: null,
-      penalty1: null, penalty2: null,
-      sets: null, played: false, winner: null,
-    })
-    .eq('id', matchId);
-
-  // 2. Clear winner from next round match (cascade)
-  if (roundIndex !== null && winner) {
-    const nextRoundIndex = roundIndex + 1;
-    const nextMatchIndex = Math.floor(matchIndex / 2);
-
-    const { data: nextMatch } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('category_id', categoryId)
-      .eq('tournament_id', tournamentId)
-      .eq('type', 'knockout')
-      .eq('round_index', nextRoundIndex)
-      .eq('match_index', nextMatchIndex)
-      .single();
-
-    if (nextMatch) {
-      const isTeam1 = nextMatch.team1 === winner;
-      const isTeam2 = nextMatch.team2 === winner;
-      if (isTeam1 || isTeam2) {
-        // If next match was also played, recursively reset it first
-        if (nextMatch.played) {
-          await resetKnockoutMatch(nextMatch.id, categoryId, tournamentId);
-        }
-        // Clear the winner from the slot
-        await supabase
-          .from('matches')
-          .update(isTeam1 ? { team1: null } : { team2: null })
-          .eq('id', nextMatch.id);
-      }
-    }
-
-    // 3. Handle third-place match — loser goes to 3rd-place
-    if (loser) {
-      const { data: thirdPlaceMatch } = await supabase
-        .from('matches')
-        .select('*')
-        .eq('category_id', categoryId)
-        .eq('tournament_id', tournamentId)
-        .eq('type', 'thirdplace')
-        .single();
-
-      if (thirdPlaceMatch) {
-        const isT1 = thirdPlaceMatch.team1 === loser;
-        const isT2 = thirdPlaceMatch.team2 === loser;
-        if (isT1 || isT2) {
-          if (thirdPlaceMatch.played) {
-            // Reset 3rd-place match and clear team
-            await supabase
-              .from('matches')
-              .update({
-                score1: null, score2: null,
-                penalty1: null, penalty2: null,
-                sets: null, played: false, winner: null,
-                ...(isT1 ? { team1: null } : { team2: null }),
-              })
-              .eq('id', thirdPlaceMatch.id);
-          } else {
-            await supabase
-              .from('matches')
-              .update(isT1 ? { team1: null } : { team2: null })
-              .eq('id', thirdPlaceMatch.id);
-          }
-        }
-      }
-    }
-  }
-
-  // 4. Clear champion
-  await supabase
-    .from('categories')
-    .update({ champion: null })
-    .eq('id', categoryId);
+  const { error } = await supabase.rpc('rpc_reset_knockout_match', {
+    p_match_id: matchId,
+    p_category_id: categoryId,
+    p_tournament_id: tournamentId,
+  });
+  if (error) throw new Error(`resetKnockoutMatch RPC failed: ${error.message}`);
 }
 
 /**
@@ -794,78 +703,15 @@ export async function advanceKnockoutWinner(
   winner: string,
   loser: string
 ): Promise<void> {
-  const { data: allKnockout } = await supabase
-    .from('matches')
-    .select('*')
-    .eq('category_id', categoryId)
-    .eq('type', 'knockout')
-    .order('round_index')
-    .order('match_index');
-
-  if (!allKnockout) return;
-
-  const nextRoundIndex = roundIndex + 1;
-  const nextMatchIndex = Math.floor(matchIndex / 2);
-  const slot = matchIndex % 2 === 0 ? 'team1' : 'team2';
-
-  // Find next round match
-  const nextMatch = allKnockout.find(
-    m => m.round_index === nextRoundIndex && m.match_index === nextMatchIndex
-  );
-
-  if (nextMatch) {
-    await supabase
-      .from('matches')
-      .update({ [slot]: winner })
-      .eq('id', nextMatch.id);
-  }
-
-  // Check if this was a semifinal — update third-place match with loser
-  const currentRound = allKnockout.filter(m => m.round_index === roundIndex);
-  const nextRound = allKnockout.filter(m => m.round_index === nextRoundIndex);
-
-  if (nextRound.length === 1 && currentRound.length === 2) {
-    const { data: thirdPlace } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('category_id', categoryId)
-      .eq('type', 'thirdplace')
-      .single();
-
-    if (thirdPlace) {
-      const tpSlot = matchIndex === 0 ? 'team1' : 'team2';
-      await supabase
-        .from('matches')
-        .update({ [tpSlot]: loser })
-        .eq('id', thirdPlace.id);
-    }
-  }
-
-  // Check if final is done — set champion on category
-  if (!nextMatch) {
-    await supabase
-      .from('categories')
-      .update({ champion: winner })
-      .eq('id', categoryId);
-
-    // Also check if ALL categories have champions → set tournament champion
-    const { data: allCats } = await supabase
-      .from('categories')
-      .select('champion')
-      .eq('tournament_id', tournamentId);
-
-    if (allCats && allCats.every(c => c.champion)) {
-      // All categories done — set tournament as complete (first champion or multi)
-      const champions = allCats.map(c => c.champion).filter(Boolean);
-      const tournamentChampion = champions.length === 1 ? champions[0] : '✅ Hoàn thành';
-      await supabase
-        .from('tournaments')
-        .update({ champion: tournamentChampion })
-        .eq('id', tournamentId);
-
-
-    }
-  }
+  const { error } = await supabase.rpc('rpc_advance_knockout_winner', {
+    p_tournament_id: tournamentId,
+    p_category_id: categoryId,
+    p_round_index: roundIndex,
+    p_match_index: matchIndex,
+    p_winner: winner,
+    p_loser: loser,
+  });
+  if (error) throw new Error(`advanceKnockoutWinner RPC failed: ${error.message}`);
 }
 
 /**
