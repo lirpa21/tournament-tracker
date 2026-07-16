@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 let _resend: Resend | null = null;
 function getResend() {
@@ -11,9 +12,14 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'dodat7227@gmail.com';
 
 export async function POST(req: NextRequest) {
   try {
-    const { type, email, tournamentName, tournamentId, categories } = await req.json();
+    const body = await req.json();
+    const type = body.type;
+    const email = body.email ? escapeHtml(body.email) : '';
+    const tournamentName = body.tournamentName ? escapeHtml(body.tournamentName) : '';
+    const tournamentId = body.tournamentId;
+    const categories: string[] = body.categories || [];
 
-    if (!type || !email) {
+    if (!type || !body.email) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
@@ -24,7 +30,7 @@ export async function POST(req: NextRequest) {
     let bodyContent: string;
 
     if (type === 'new_user') {
-      subject = `👤 Tài khoản mới: ${email}`;
+      subject = `👤 Tài khoản mới: ${body.email}`;
       bodyContent = `
         <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
           <p style="color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px 0;">📧 Email</p>
@@ -38,10 +44,10 @@ export async function POST(req: NextRequest) {
     } else if (type === 'new_tournament') {
       const tournamentUrl = `${siteUrl}/tournament/${tournamentId}`;
       const categoryList = categories?.length
-        ? categories.map((c: string) => `<li style="color: #e2e8f0; font-size: 14px; padding: 4px 0;">${c}</li>`).join('')
+        ? categories.map((c: string) => `<li style="color: #e2e8f0; font-size: 14px; padding: 4px 0;">${escapeHtml(c)}</li>`).join('')
         : '';
 
-      subject = `🏆 Giải đấu mới: ${tournamentName}`;
+      subject = `🏆 Giải đấu mới: ${body.tournamentName || ''}`;
       bodyContent = `
         <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px;">
           <p style="color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px 0;">🏆 Tên giải đấu</p>

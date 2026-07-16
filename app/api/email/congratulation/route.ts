@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 // Lazy init — avoid crash during build when env var is not available
 let _resend: Resend | null = null;
@@ -10,7 +11,11 @@ function getResend() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, tournamentName, champion, tournamentId } = await req.json();
+    const body = await req.json();
+    const email = body.email;
+    const tournamentName = body.tournamentName ? escapeHtml(body.tournamentName) : '';
+    const champion = body.champion ? escapeHtml(body.champion) : '';
+    const tournamentId = body.tournamentId;
 
     if (!email || !tournamentName || !tournamentId) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -132,7 +137,7 @@ export async function POST(req: NextRequest) {
     const { error } = await getResend().emails.send({
       from: 'Giải Đấu <team@giaidau.io.vn>',
       to: email,
-      subject: `🏆 Chúc mừng! Giải "${tournamentName}" đã hoàn thành!`,
+      subject: `🏆 Chúc mừng! Giải "${body.tournamentName || ''}" đã hoàn thành!`,
       html,
     });
 
