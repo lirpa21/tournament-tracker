@@ -99,14 +99,18 @@ CREATE TABLE IF NOT EXISTS matches (
 );
 
 -- Collaborators
-CREATE TABLE IF NOT EXISTS collaborators (
+CREATE TABLE IF NOT EXISTS tournament_collaborators (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tournament_id UUID NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  email TEXT,
+  user_email TEXT NOT NULL,
+  role TEXT DEFAULT 'editor' CHECK (role IN ('editor')),
   created_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE(tournament_id, user_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_collaborators_tournament ON tournament_collaborators(tournament_id);
+CREATE INDEX IF NOT EXISTS idx_collaborators_user ON tournament_collaborators(user_id);
 
 
 -- ════════════════════════════════════════
@@ -118,22 +122,22 @@ ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE collaborators ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tournament_collaborators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
 
 -- Helper: check if user is collaborator
 CREATE OR REPLACE FUNCTION is_collaborator(t_id UUID, u_id UUID)
 RETURNS BOOLEAN AS $$
   SELECT EXISTS (
-    SELECT 1 FROM collaborators WHERE tournament_id = t_id AND user_id = u_id
+    SELECT 1 FROM tournament_collaborators WHERE tournament_id = t_id AND user_id = u_id
   );
 $$ LANGUAGE sql SECURITY DEFINER;
 
--- Helper: check if user is admin
-CREATE OR REPLACE FUNCTION is_admin(u_id UUID)
+-- Helper: check if user is admin (param name matches client: check_user_id)
+CREATE OR REPLACE FUNCTION is_admin(check_user_id UUID)
 RETURNS BOOLEAN AS $$
   SELECT EXISTS (
-    SELECT 1 FROM admin_users WHERE user_id = u_id
+    SELECT 1 FROM admin_users WHERE user_id = check_user_id
   );
 $$ LANGUAGE sql SECURITY DEFINER;
 
@@ -185,19 +189,19 @@ CREATE POLICY "Owner can delete matches" ON matches FOR DELETE USING (
 CREATE POLICY "Users can read own profile" ON profiles FOR SELECT USING (auth.uid() = id OR is_admin(auth.uid()));
 CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
 
--- Collaborators: owner manages, user can read own
-CREATE POLICY "Read collaborators" ON collaborators FOR SELECT USING (
-  user_id = auth.uid() OR EXISTS (SELECT 1 FROM tournaments WHERE id = tournament_id AND user_id = auth.uid())
-);
-CREATE POLICY "Owner adds collaborators" ON collaborators FOR INSERT WITH CHECK (
+-- Collaborators: anyone can view, owner manages
+CREATE POLICY "Anyone can view collaborators" ON tournament_collaborators FOR SELECT USING (true);
+CREATE POLICY "Owner can add collaborators" ON tournament_collaborators FOR INSERT WITH CHECK (
   EXISTS (SELECT 1 FROM tournaments WHERE id = tournament_id AND user_id = auth.uid())
 );
-CREATE POLICY "Owner removes collaborators" ON collaborators FOR DELETE USING (
+CREATE POLICY "Owner can remove collaborators" ON tournament_collaborators FOR DELETE USING (
   EXISTS (SELECT 1 FROM tournaments WHERE id = tournament_id AND user_id = auth.uid())
 );
 
 -- Admin users: admin can read
-CREATE POLICY "Admin can read admin_users" ON admin_users FOR SELECT USING (is_admin(auth.uid()));
+CREATE POLICY "Admin can view admin_users" ON admin_users FOR SELECT USING (
+  auth.uid() IN (SELECT user_id FROM admin_users)
+);
 
 
 -- ════════════════════════════════════════
@@ -219,86 +223,172 @@ CREATE TRIGGER on_auth_user_created
 
 
 -- ════════════════════════════════════════
--- 4. ADMIN RPC FUNCTIONS
+-- 4. ADMIN & UTILITY RPC FUNCTIONS
 -- ════════════════════════════════════════
 
--- Get all users (admin only)
-CREATE OR REPLACE FUNCTION rpc_get_users()
-RETURNS TABLE (id UUID, email TEXT, created_at TIMESTAMPTZ) AS $$
+-- Find user by email (for adding collaborators)
+CREATE OR REPLACE FUNCTION find_user_by_email(target_email TEXT)
+RETURNS TABLE(id UUID, email TEXT) AS $$
 BEGIN
-  IF NOT is_admin(auth.uid()) THEN
-    RAISE EXCEPTION 'Not authorized';
-  END IF;
-  RETURN QUERY SELECT p.id, p.email, p.created_at FROM profiles p ORDER BY p.created_at DESC;
+  RETURN QUERY SELECT au.id, au.email::TEXT FROM auth.users au
+  WHERE lower(au.email) = lower(target_email) LIMIT 1;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Admin tournament view
-CREATE OR REPLACE VIEW admin_tournaments AS
-SELECT
-  t.id, t.name, t.champion, t.user_id, t.created_at, t.updated_at,
-  p.email AS owner_email,
-  (SELECT COUNT(*) FROM matches m WHERE m.tournament_id = t.id) AS match_count,
-  (SELECT COUNT(*) FROM matches m WHERE m.tournament_id = t.id AND m.played) AS played_count
-FROM tournaments t
-LEFT JOIN profiles p ON t.user_id = p.id;
+-- Admin: get dashboard stats
+CREATE OR REPLACE FUNCTION admin_get_stats()
+RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE result JSON;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+  SELECT json_build_object(
+    'total_users', (SELECT count(*) FROM auth.users),
+    'total_tournaments', (SELECT count(*) FROM tournaments),
+    'active_tournaments', (SELECT count(*) FROM tournaments WHERE champion IS NULL),
+    'completed_tournaments', (SELECT count(*) FROM tournaments WHERE champion IS NOT NULL),
+    'total_matches', (SELECT count(*) FROM matches),
+    'played_matches', (SELECT count(*) FROM matches WHERE played = true),
+    'recent_signups_7d', (SELECT count(*) FROM auth.users WHERE created_at > now() - interval '7 days'),
+    'recent_tournaments_7d', (SELECT count(*) FROM tournaments WHERE created_at > now() - interval '7 days')
+  ) INTO result;
+  RETURN result;
+END;
+$$;
 
--- Admin user detail view
-CREATE OR REPLACE VIEW admin_users_detail AS
-SELECT
-  p.id, p.email, p.created_at,
-  (SELECT COUNT(*) FROM tournaments t WHERE t.user_id = p.id) AS tournament_count
-FROM profiles p;
+-- Admin: get users list (paginated)
+CREATE OR REPLACE FUNCTION admin_get_users(
+  search_query TEXT DEFAULT '', page_num INT DEFAULT 1, page_size INT DEFAULT 20
+) RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE result JSON; offset_val INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+  offset_val := (page_num - 1) * page_size;
+  SELECT json_build_object(
+    'users', (SELECT coalesce(json_agg(row_to_json(u)), '[]'::json) FROM (
+      SELECT au.id, au.email, au.created_at, au.last_sign_in_at, au.banned_until,
+        (SELECT count(*) FROM tournaments t WHERE t.user_id = au.id) AS tournament_count,
+        EXISTS (SELECT 1 FROM admin_users adm WHERE adm.user_id = au.id) AS is_admin
+      FROM auth.users au
+      WHERE (search_query = '' OR au.email ILIKE '%' || search_query || '%')
+      ORDER BY au.created_at DESC LIMIT page_size OFFSET offset_val
+    ) u),
+    'total', (SELECT count(*) FROM auth.users WHERE (search_query = '' OR email ILIKE '%' || search_query || '%'))
+  ) INTO result;
+  RETURN result;
+END;
+$$;
+
+-- Admin: get tournaments (paginated)
+CREATE OR REPLACE FUNCTION admin_get_tournaments(
+  search_query TEXT DEFAULT '', page_num INT DEFAULT 1, page_size INT DEFAULT 20
+) RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE result JSON; offset_val INT;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+  offset_val := (page_num - 1) * page_size;
+  SELECT json_build_object(
+    'tournaments', (SELECT coalesce(json_agg(row_to_json(t)), '[]'::json) FROM (
+      SELECT tr.id, tr.name, tr.num_groups, tr.teams_per_group, tr.champion, tr.created_at, tr.user_id,
+        (SELECT email FROM auth.users WHERE id = tr.user_id) AS owner_email,
+        (SELECT count(*) FROM matches m WHERE m.tournament_id = tr.id) AS match_count,
+        (SELECT count(*) FROM matches m WHERE m.tournament_id = tr.id AND m.played = true) AS played_count
+      FROM tournaments tr
+      WHERE (search_query = '' OR tr.name ILIKE '%' || search_query || '%')
+      ORDER BY tr.created_at DESC LIMIT page_size OFFSET offset_val
+    ) t),
+    'total', (SELECT count(*) FROM tournaments WHERE (search_query = '' OR name ILIKE '%' || search_query || '%'))
+  ) INTO result;
+  RETURN result;
+END;
+$$;
 
 -- Admin: delete tournament
-CREATE OR REPLACE FUNCTION rpc_admin_delete_tournament(t_id UUID)
-RETURNS VOID AS $$
+CREATE OR REPLACE FUNCTION admin_delete_tournament(tournament_id UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
-  IF NOT is_admin(auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
     RAISE EXCEPTION 'Not authorized';
   END IF;
-  DELETE FROM tournaments WHERE id = t_id;
+  DELETE FROM tournaments WHERE id = tournament_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Admin: reset user password
-CREATE OR REPLACE FUNCTION rpc_admin_reset_password(target_user_id UUID, new_password TEXT)
-RETURNS VOID AS $$
+-- Admin: ban/unban user
+CREATE OR REPLACE FUNCTION admin_ban_user(target_user_id UUID, ban BOOLEAN DEFAULT true)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
-  IF NOT is_admin(auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
     RAISE EXCEPTION 'Not authorized';
   END IF;
-  UPDATE auth.users SET encrypted_password = crypt(new_password, gen_salt('bf')) WHERE id = target_user_id;
+  IF target_user_id = auth.uid() THEN RAISE EXCEPTION 'Cannot ban yourself'; END IF;
+  IF EXISTS (SELECT 1 FROM admin_users WHERE user_id = target_user_id) THEN RAISE EXCEPTION 'Cannot ban an admin'; END IF;
+  IF ban THEN UPDATE auth.users SET banned_until = '2099-12-31'::timestamptz WHERE id = target_user_id;
+  ELSE UPDATE auth.users SET banned_until = NULL WHERE id = target_user_id; END IF;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Admin: delete user
-CREATE OR REPLACE FUNCTION rpc_admin_delete_user(target_user_id UUID)
-RETURNS VOID AS $$
+-- Admin: delete user and data
+CREATE OR REPLACE FUNCTION admin_delete_user(target_user_id UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
-  IF NOT is_admin(auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
     RAISE EXCEPTION 'Not authorized';
   END IF;
+  IF target_user_id = auth.uid() THEN RAISE EXCEPTION 'Cannot delete yourself'; END IF;
+  IF EXISTS (SELECT 1 FROM admin_users WHERE user_id = target_user_id) THEN RAISE EXCEPTION 'Cannot delete an admin'; END IF;
+  DELETE FROM tournaments WHERE user_id = target_user_id;
+  DELETE FROM tournament_collaborators WHERE user_id = target_user_id;
   DELETE FROM auth.users WHERE id = target_user_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Admin: update user email
-CREATE OR REPLACE FUNCTION rpc_admin_update_user_email(target_user_id UUID, new_email TEXT)
-RETURNS VOID AS $$
+-- Admin: promote to admin
+CREATE OR REPLACE FUNCTION admin_promote_user(target_user_id UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
-  IF NOT is_admin(auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
     RAISE EXCEPTION 'Not authorized';
   END IF;
-  UPDATE auth.users SET email = new_email WHERE id = target_user_id;
-  UPDATE profiles SET email = new_email WHERE id = target_user_id;
+  INSERT INTO admin_users (user_id) VALUES (target_user_id) ON CONFLICT (user_id) DO NOTHING;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- Admin: demote from admin
+CREATE OR REPLACE FUNCTION admin_demote_user(target_user_id UUID)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM admin_users WHERE user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+  IF target_user_id = auth.uid() THEN RAISE EXCEPTION 'Cannot demote yourself'; END IF;
+  DELETE FROM admin_users WHERE user_id = target_user_id;
+END;
+$$;
 
 
 -- ════════════════════════════════════════
 -- 5. KNOCKOUT RPC FUNCTIONS (transactional)
 -- ════════════════════════════════════════
+
+-- Helper: check if current user can edit a tournament
+CREATE OR REPLACE FUNCTION can_edit_tournament(t_id UUID)
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM tournaments WHERE id = t_id AND user_id = auth.uid()
+  )
+  OR EXISTS (
+    SELECT 1 FROM tournament_collaborators WHERE tournament_id = t_id AND user_id = auth.uid()
+  )
+  OR EXISTS (
+    SELECT 1 FROM admin_users WHERE user_id = auth.uid()
+  );
+$$ LANGUAGE sql SECURITY DEFINER;
 
 -- Advance knockout winner to next round (transactional)
 CREATE OR REPLACE FUNCTION rpc_advance_knockout_winner(
@@ -319,6 +409,11 @@ DECLARE
   v_champions TEXT[];
   v_tournament_champion TEXT;
 BEGIN
+  -- AUTH CHECK
+  IF NOT can_edit_tournament(p_tournament_id) THEN
+    RAISE EXCEPTION 'Permission denied: not owner, collaborator, or admin';
+  END IF;
+
   IF p_match_index % 2 = 0 THEN v_slot := 'team1'; ELSE v_slot := 'team2'; END IF;
 
   SELECT id INTO v_next_id FROM matches
@@ -369,6 +464,11 @@ DECLARE
   v_tp RECORD;
   v_loser TEXT;
 BEGIN
+  -- AUTH CHECK
+  IF NOT can_edit_tournament(p_tournament_id) THEN
+    RAISE EXCEPTION 'Permission denied: not owner, collaborator, or admin';
+  END IF;
+
   SELECT * INTO v_match FROM matches WHERE id = p_match_id;
   IF v_match IS NULL OR NOT v_match.played THEN RETURN; END IF;
 
@@ -427,12 +527,17 @@ ALTER PUBLICATION supabase_realtime ADD TABLE tournaments;
 -- 7. GRANTS
 -- ════════════════════════════════════════
 
+GRANT EXECUTE ON FUNCTION can_edit_tournament TO authenticated;
 GRANT EXECUTE ON FUNCTION is_collaborator TO authenticated;
 GRANT EXECUTE ON FUNCTION is_admin TO authenticated;
-GRANT EXECUTE ON FUNCTION rpc_get_users TO authenticated;
-GRANT EXECUTE ON FUNCTION rpc_admin_delete_tournament TO authenticated;
-GRANT EXECUTE ON FUNCTION rpc_admin_reset_password TO authenticated;
-GRANT EXECUTE ON FUNCTION rpc_admin_delete_user TO authenticated;
-GRANT EXECUTE ON FUNCTION rpc_admin_update_user_email TO authenticated;
+GRANT EXECUTE ON FUNCTION find_user_by_email TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_get_stats TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_get_users TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_get_tournaments TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_delete_tournament TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_ban_user TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_delete_user TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_promote_user TO authenticated;
+GRANT EXECUTE ON FUNCTION admin_demote_user TO authenticated;
 GRANT EXECUTE ON FUNCTION rpc_advance_knockout_winner TO authenticated;
 GRANT EXECUTE ON FUNCTION rpc_reset_knockout_match TO authenticated;

@@ -9,8 +9,6 @@ interface MobileGroupTabsProps {
 }
 
 export default function MobileGroupTabs({ groups, activeIndex, onSelect }: MobileGroupTabsProps) {
-  if (groups.length <= 1) return null;
-
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [isFixed, setIsFixed] = useState(false);
 
@@ -24,6 +22,8 @@ export default function MobileGroupTabs({ groups, activeIndex, onSelect }: Mobil
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, []);
+
+  if (groups.length <= 1) return null;
 
   const tabContent = (
     <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { escapeHtml } from '@/lib/escapeHtml';
+import { getAuthUser } from '@/lib/serverAuth';
+import { createClient } from '@supabase/supabase-js';
 
 // Lazy init — avoid crash during build when env var is not available
 let _resend: Resend | null = null;
@@ -11,6 +13,12 @@ function getResend() {
 
 export async function POST(req: NextRequest) {
   try {
+    // Auth check: must be logged in
+    const user = await getAuthUser(req);
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
     const email = body.email;
     const tournamentName = body.tournamentName ? escapeHtml(body.tournamentName) : '';
@@ -19,6 +27,21 @@ export async function POST(req: NextRequest) {
 
     if (!email || !tournamentName || !tournamentId) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    // Ownership check: must be tournament owner
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { data: tournament } = await supabase
+      .from('tournaments')
+      .select('user_id')
+      .eq('id', tournamentId)
+      .single();
+
+    if (!tournament || tournament.user_id !== user.id) {
+      return NextResponse.json({ error: 'Forbidden: not tournament owner' }, { status: 403 });
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://giaidau.io.vn';

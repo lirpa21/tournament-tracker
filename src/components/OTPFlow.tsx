@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Mail, KeyRound, Lock, ArrowRight, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import { sendOTP, verifyOTP, setPassword } from '@/lib/auth';
+import { authFetch } from '@/lib/authFetch';
 
 type Step = 'email' | 'otp' | 'password';
 const STEPS: Step[] = ['email', 'otp', 'password'];
@@ -100,7 +101,7 @@ export default function OTPFlow({ mode, onComplete }: OTPFlowProps) {
       setSuccess(mode === 'register' ? 'Tạo tài khoản thành công!' : 'Đặt lại mật khẩu thành công!');
       // Notify admin of new registration (fire-and-forget)
       if (mode === 'register') {
-        fetch('/api/email/admin-notify', {
+        authFetch('/api/email/admin-notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type: 'new_user', email }),

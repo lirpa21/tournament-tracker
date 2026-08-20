@@ -16,6 +16,7 @@ import {
   adminPromoteUser, adminDemoteUser,
   AdminStats, AdminUser, AdminTournament
 } from '@/lib/admin';
+import { authFetch } from '@/lib/authFetch';
 
 type Tab = 'overview' | 'users' | 'tournaments';
 
@@ -175,7 +176,7 @@ export default function AdminPage() {
   const handleSendEmail = async (t: AdminTournament) => {
     setSendingEmailId(t.id);
     try {
-      const res = await fetch('/api/email/congratulation', {
+      const res = await authFetch('/api/email/congratulation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -191,7 +192,7 @@ export default function AdminPage() {
         const data = await res.json();
         alert(`❌ Gửi email thất bại: ${data.error || 'Unknown error'}`);
       }
-    } catch (err) {
+    } catch {
       alert('❌ Lỗi kết nối khi gửi email');
     } finally {
       setSendingEmailId(null);

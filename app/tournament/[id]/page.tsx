@@ -16,7 +16,21 @@ import { useTournamentPage } from '@/hooks/useTournamentPage';
 export default function TournamentPage() {
   const ctx = useTournamentPage();
 
-  if (ctx.loading) {
+  // Destructure everything to avoid React Compiler ref-during-render false positives
+  // (ctx contains contentRef which makes compiler flag all ctx.* as ref access)
+  const {
+    loading, tournament, activeCategory, activeTab, setActiveTab,
+    user, isOwner, isCollaborator, isAdminUser, canEdit,
+    shareStatus, hasMultipleCategories, activeCategoryIdx, setActiveCategoryIdx,
+    mobileGroupIdx, setMobileGroupIdx, tournamentId,
+    hasKnockout, previewBracket, progress,
+    selectedMatch, setSelectedMatch, matchModalOpen, setMatchModalOpen,
+    championOpen, setChampionOpen, settingsOpen, setSettingsOpen,
+    lockMessage, setLockMessage, contentRef,
+    handleSignOut, handleShare, handleMatchClick, handleSaveMatch, loadTournament,
+  } = ctx;
+
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -27,39 +41,37 @@ export default function TournamentPage() {
     );
   }
 
-  if (!ctx.tournament || !ctx.activeCategory) return null;
-
-  const { tournament, activeCategory, activeTab, setActiveTab } = ctx;
+  if (!tournament || !activeCategory) return null;
 
   return (
     <>
       <Header
         onReset={() => {}}
         showReset={false}
-        userEmail={ctx.user?.email}
-        onSignOut={ctx.user ? ctx.handleSignOut : undefined}
-        isAdmin={ctx.isAdminUser}
+        userEmail={user?.email}
+        onSignOut={user ? handleSignOut : undefined}
+        isAdmin={isAdminUser}
       />
 
       <main className="max-w-[1500px] mx-auto px-6 py-6">
         <TournamentHeader
           tournament={tournament}
-          isOwner={ctx.isOwner}
-          isCollaborator={ctx.isCollaborator}
-          shareStatus={ctx.shareStatus}
-          onShare={ctx.handleShare}
-          onSettingsOpen={() => ctx.setSettingsOpen(true)}
+          isOwner={isOwner}
+          isCollaborator={isCollaborator}
+          shareStatus={shareStatus}
+          onShare={handleShare}
+          onSettingsOpen={() => setSettingsOpen(true)}
         />
 
         {/* Category Selector — only show if multiple categories */}
-        {ctx.hasMultipleCategories && (
+        {hasMultipleCategories && (
           <div className="flex gap-2 mb-1 overflow-x-auto pb-2">
             {tournament.categories.map((cat, idx) => (
               <button
                 key={cat.id}
-                onClick={() => { ctx.setActiveCategoryIdx(idx); setActiveTab('groups'); ctx.setMobileGroupIdx(0); }}
+                onClick={() => { setActiveCategoryIdx(idx); setActiveTab('groups'); setMobileGroupIdx(0); }}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
-                  ctx.activeCategoryIdx === idx
+                  activeCategoryIdx === idx
                     ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30 shadow-lg shadow-violet-500/10'
                     : 'bg-slate-800/50 text-slate-400 border border-white/5 hover:bg-white/5 hover:text-slate-300'
                 }`}
@@ -84,9 +96,9 @@ export default function TournamentPage() {
             return (
               <TeamSetup
                 category={activeCategory}
-                tournamentId={ctx.tournamentId}
-                isOwner={ctx.isOwner}
-                onStarted={ctx.loadTournament}
+                tournamentId={tournamentId}
+                isOwner={isOwner}
+                onStarted={loadTournament}
               />
             );
           }
@@ -118,7 +130,7 @@ export default function TournamentPage() {
                     <Trophy className="w-4 h-4" />
                     Vòng Loại Trực Tiếp
                   </button>
-                  {ctx.canEdit && (
+                  {canEdit && (
                     <button
                       onClick={() => setActiveTab('setup')}
                       className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-all border-b-2 -mb-px ${
@@ -135,7 +147,7 @@ export default function TournamentPage() {
                   {activeTab !== 'setup' && (
                     <div className="flex-1 flex justify-end border-b-2 border-transparent -mb-px py-1">
                       <ExportMenu
-                        targetRef={ctx.contentRef}
+                        targetRef={contentRef}
                         filename={`${tournament.name}-${activeCategory.name}-${activeTab === 'groups' ? 'vòng-bảng' : 'knockout'}`}
                       />
                     </div>
@@ -148,28 +160,28 @@ export default function TournamentPage() {
                 <GroupStageTab
                   category={activeCategory}
                   tournamentName={tournament.name}
-                  canEdit={ctx.canEdit}
-                  mobileGroupIdx={ctx.mobileGroupIdx}
-                  onMobileGroupSelect={ctx.setMobileGroupIdx}
-                  onMatchClick={ctx.handleMatchClick}
-                  onTieResolved={ctx.loadTournament}
-                  contentRef={ctx.contentRef}
+                  canEdit={canEdit}
+                  mobileGroupIdx={mobileGroupIdx}
+                  onMobileGroupSelect={setMobileGroupIdx}
+                  onMatchClick={handleMatchClick}
+                  onTieResolved={loadTournament}
+                  contentRef={contentRef}
                 />
               )}
 
               {/* Knockout Tab */}
               {(activeTab === 'knockout' || activeCategory.format === 'knockout_only') && activeCategory.format !== 'league_only' && (
-                <div ref={ctx.contentRef}>
+                <div ref={contentRef}>
                   <KnockoutTab
                     category={activeCategory}
-                    tournamentId={ctx.tournamentId}
-                    hasKnockout={ctx.hasKnockout}
-                    previewBracket={ctx.previewBracket}
-                    progress={ctx.progress}
-                    isOwner={ctx.isOwner}
-                    canEdit={ctx.canEdit}
-                    onMatchClick={ctx.handleMatchClick}
-                    onReload={ctx.loadTournament}
+                    tournamentId={tournamentId}
+                    hasKnockout={hasKnockout}
+                    previewBracket={previewBracket}
+                    progress={progress}
+                    isOwner={isOwner}
+                    canEdit={canEdit}
+                    onMatchClick={handleMatchClick}
+                    onReload={loadTournament}
                   />
                 </div>
               )}
@@ -179,9 +191,9 @@ export default function TournamentPage() {
                 <div className="space-y-6">
                   <TeamSetup
                     category={activeCategory}
-                    tournamentId={ctx.tournamentId}
-                    isOwner={ctx.isOwner}
-                    onStarted={ctx.loadTournament}
+                    tournamentId={tournamentId}
+                    isOwner={isOwner}
+                    onStarted={loadTournament}
                   />
                 </div>
               )}
@@ -192,37 +204,37 @@ export default function TournamentPage() {
 
       {/* Settings Modal */}
       <TournamentSettingsModal
-        isOpen={ctx.settingsOpen}
-        onClose={() => ctx.setSettingsOpen(false)}
-        tournamentId={ctx.tournamentId}
-        isOwner={ctx.isOwner}
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        tournamentId={tournamentId}
+        isOwner={isOwner}
         currentName={tournament.name}
         currentDate={tournament.start_date}
         currentLocation={tournament.location}
-        onSaved={ctx.loadTournament}
+        onSaved={loadTournament}
       />
 
       {/* Match Modal — for owners & collaborators */}
-      {ctx.canEdit && (
+      {canEdit && (
         <MatchModal
-          key={ctx.selectedMatch?.id}
-          isOpen={ctx.matchModalOpen}
-          match={ctx.selectedMatch}
-          showPenalty={ctx.selectedMatch?.type !== 'group'}
+          key={selectedMatch?.id}
+          isOpen={matchModalOpen}
+          match={selectedMatch}
+          showPenalty={selectedMatch?.type !== 'group'}
           sportType={activeCategory?.sport_type}
-          bestOf={ctx.selectedMatch?.best_of ?? activeCategory?.best_of}
-          onSave={ctx.handleSaveMatch}
+          bestOf={selectedMatch?.best_of ?? activeCategory?.best_of}
+          onSave={handleSaveMatch}
           onClose={() => {
-            ctx.setMatchModalOpen(false);
-            ctx.setSelectedMatch(null);
+            setMatchModalOpen(false);
+            setSelectedMatch(null);
           }}
-          onResetKnockout={ctx.selectedMatch?.played && (ctx.selectedMatch?.type === 'knockout' || ctx.selectedMatch?.type === 'thirdplace') ? async () => {
-            if (!ctx.selectedMatch || !activeCategory) return;
+          onResetKnockout={selectedMatch?.played && (selectedMatch?.type === 'knockout' || selectedMatch?.type === 'thirdplace') ? async () => {
+            if (!selectedMatch || !activeCategory) return;
             try {
-              await resetKnockoutMatch(ctx.selectedMatch.id, activeCategory.id, ctx.tournamentId);
-              ctx.setMatchModalOpen(false);
-              ctx.setSelectedMatch(null);
-              await ctx.loadTournament();
+              await resetKnockoutMatch(selectedMatch.id, activeCategory.id, tournamentId);
+              setMatchModalOpen(false);
+              setSelectedMatch(null);
+              await loadTournament();
             } catch (e) {
               console.error('Error resetting knockout match:', e);
               alert('Lỗi khi huỷ kết quả trận đấu');
@@ -232,16 +244,16 @@ export default function TournamentPage() {
       )}
 
       <ChampionModal
-        isOpen={ctx.championOpen}
+        isOpen={championOpen}
         champion={activeCategory.champion || ''}
-        onClose={() => ctx.setChampionOpen(false)}
+        onClose={() => setChampionOpen(false)}
       />
 
       {/* Lock notification modal */}
-      {ctx.lockMessage && (
+      {lockMessage && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fadeIn"
-          onClick={() => ctx.setLockMessage(null)}
+          onClick={() => setLockMessage(null)}
         >
           <div
             className="bg-slate-800 border border-white/10 rounded-2xl w-full max-w-md mx-4 shadow-2xl shadow-black/40 animate-scaleIn"
@@ -251,11 +263,11 @@ export default function TournamentPage() {
               <h3 className="text-white font-semibold">🔒 Bảng đấu đã khóa</h3>
             </div>
             <div className="px-6 py-6">
-              <p className="text-slate-300 text-[0.95rem] whitespace-pre-line">{ctx.lockMessage}</p>
+              <p className="text-slate-300 text-[0.95rem] whitespace-pre-line">{lockMessage}</p>
             </div>
             <div className="flex px-6 py-4 border-t border-white/5 justify-end">
               <button
-                onClick={() => ctx.setLockMessage(null)}
+                onClick={() => setLockMessage(null)}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-medium text-sm hover:from-violet-600 hover:to-fuchsia-600 transition-all"
               >
                 Đã hiểu

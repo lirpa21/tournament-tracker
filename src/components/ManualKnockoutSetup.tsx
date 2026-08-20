@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { Trophy, Plus, X, ArrowRight } from 'lucide-react';
+import { Trophy, Plus } from 'lucide-react';
 import { calcStandingsBySport } from '@/lib/tournament-logic';
-import { CategoryFull, GroupWithMatches, Match, SportType } from '@/types/tournament';
+import { CategoryFull, Match, SportType } from '@/types/tournament';
 
 interface ManualKnockoutSetupProps {
   category: CategoryFull;
@@ -12,6 +12,7 @@ interface ManualKnockoutSetupProps {
   canEdit: boolean;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 interface KnockoutSlot {
   team: string | null;
   label: string;
@@ -160,7 +161,9 @@ function ManualKnockoutForm({
   tournamentId,
   onGenerated,
   qualifiedTeams,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   allQualifiedTeams,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   teamsInKnockout,
   hasExistingKnockout,
   completedGroups,

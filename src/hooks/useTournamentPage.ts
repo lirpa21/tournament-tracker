@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { generateKnockoutMatches, calcStandingsBySport } from '@/lib/tournament-logic';
 import { TournamentFull, Match, CategoryFull } from '@/types/tournament';
-import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, resetThirdPlaceDecision, checkIsCollaborator, refreshKnockoutIfNeeded, resetKnockoutMatch } from '@/lib/db';
+import { getTournament, saveMatchResult, checkAndGenerateKnockout, advanceKnockoutWinner, checkIsCollaborator, refreshKnockoutIfNeeded } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { checkIsAdmin } from '@/lib/admin';

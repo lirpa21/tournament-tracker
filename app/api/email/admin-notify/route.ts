@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { escapeHtml } from '@/lib/escapeHtml';
+import { getAuthUser } from '@/lib/serverAuth';
 
 let _resend: Resend | null = null;
 function getResend() {
@@ -9,9 +10,19 @@ function getResend() {
 }
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'dodat7227@gmail.com';
+const INTERNAL_API_SECRET = process.env.INTERNAL_API_SECRET || '';
 
 export async function POST(req: NextRequest) {
   try {
+    // Auth: accept either internal API secret (server-to-server) or Supabase session
+    const apiSecret = req.headers.get('x-api-secret');
+    const hasValidSecret = INTERNAL_API_SECRET && apiSecret === INTERNAL_API_SECRET;
+    const user = !hasValidSecret ? await getAuthUser(req) : null;
+
+    if (!hasValidSecret && !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
     const type = body.type;
     const email = body.email ? escapeHtml(body.email) : '';

@@ -8,6 +8,7 @@ import { createTournament } from '@/lib/db';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
 import { SportType, TournamentFormat } from '@/types/tournament';
+import { authFetch } from '@/lib/authFetch';
 import { X } from 'lucide-react';
 
 export default function CreatePage() {
@@ -41,7 +42,7 @@ export default function CreatePage() {
     try {
       const id = await createTournament(data.name, data.categories, user.id, data.startDate, data.location);
       // Notify admin of new tournament (fire-and-forget)
-      fetch('/api/email/admin-notify', {
+      authFetch('/api/email/admin-notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
