@@ -30,11 +30,7 @@ export async function POST(req: NextRequest) {
 
     // Permission check: admin only (this endpoint is called from /admin page)
     const supabase = getAuthClient(req)!;
-    const { data: isAdmin } = await supabase
-      .from('admin_users')
-      .select('id')
-      .eq('user_id', user.id)
-      .single();
+    const { data: isAdmin } = await supabase.rpc('is_admin', { check_user_id: user.id });
 
     if (!isAdmin) {
       return NextResponse.json({ error: 'Forbidden: admin only' }, { status: 403 });
