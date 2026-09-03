@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { escapeHtml } from '@/lib/escapeHtml';
-import { getAuthUser } from '@/lib/serverAuth';
-import { createClient } from '@supabase/supabase-js';
+import { getAuthUser, getAuthClient } from '@/lib/serverAuth';
 
 // Lazy init — avoid crash during build when env var is not available
 let _resend: Resend | null = null;
@@ -30,10 +29,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Permission check: admin only (this endpoint is called from /admin page)
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = getAuthClient(req)!;
     const { data: isAdmin } = await supabase
       .from('admin_users')
       .select('id')
