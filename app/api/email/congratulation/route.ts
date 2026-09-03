@@ -29,25 +29,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Permission check: must be tournament owner or admin
+    // Permission check: admin only (this endpoint is called from /admin page)
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const { data: tournament } = await supabase
-      .from('tournaments')
-      .select('user_id')
-      .eq('id', tournamentId)
-      .single();
-
     const { data: isAdmin } = await supabase
       .from('admin_users')
       .select('id')
       .eq('user_id', user.id)
       .single();
 
-    if (!tournament || (tournament.user_id !== user.id && !isAdmin)) {
-      return NextResponse.json({ error: 'Forbidden: not tournament owner or admin' }, { status: 403 });
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Forbidden: admin only' }, { status: 403 });
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://giaidau.io.vn';
