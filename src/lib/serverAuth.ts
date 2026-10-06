@@ -1,6 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { NextRequest } from 'next/server';
-import { User } from '@supabase/supabase-js';
 
 /**
  * Verify Supabase session from request Authorization header.
