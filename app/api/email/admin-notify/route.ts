@@ -10,28 +10,25 @@ function getResend() {
 }
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'dodat7227@gmail.com';
-const INTERNAL_API_SECRET = process.env.INTERNAL_API_SECRET || '';
 
 export async function POST(req: NextRequest) {
   try {
-    // Auth: accept either internal API secret (server-to-server) or Supabase session
-    const apiSecret = req.headers.get('x-api-secret');
-    const hasValidSecret = INTERNAL_API_SECRET && apiSecret === INTERNAL_API_SECRET;
-    const user = !hasValidSecret ? await getAuthUser(req) : null;
-
-    if (!hasValidSecret && !user) {
+    // Auth: must be logged in. Email is taken from the verified session, not the body.
+    const user = await getAuthUser(req);
+    if (!user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await req.json();
     const type = body.type;
-    const email = body.email ? escapeHtml(body.email) : '';
+    const rawEmail = user.email;
+    const email = escapeHtml(rawEmail);
     const tournamentName = body.tournamentName ? escapeHtml(body.tournamentName) : '';
     const tournamentId = body.tournamentId;
     const categories: string[] = body.categories || [];
 
-    if (!type || !body.email) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    if (type !== 'new_user' && type !== 'new_tournament') {
+      return NextResponse.json({ error: 'Invalid type' }, { status: 400 });
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://giaidau.io.vn';
@@ -41,7 +38,7 @@ export async function POST(req: NextRequest) {
     let bodyContent: string;
 
     if (type === 'new_user') {
-      subject = `👤 Tài khoản mới: ${body.email}`;
+      subject = `👤 Tài khoản mới: ${rawEmail}`;
       bodyContent = `
         <div style="background-color: #334155; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
           <p style="color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 8px 0;">📧 Email</p>

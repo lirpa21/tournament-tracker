@@ -226,14 +226,20 @@ CREATE TRIGGER on_auth_user_created
 -- 4. ADMIN & UTILITY RPC FUNCTIONS
 -- ════════════════════════════════════════
 
--- Find user by email (for adding collaborators)
+-- Find user by email (for adding collaborators) — logged-in tournament owners only
 CREATE OR REPLACE FUNCTION find_user_by_email(target_email TEXT)
 RETURNS TABLE(id UUID, email TEXT) AS $$
 BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Not authenticated'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM tournaments WHERE user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
   RETURN QUERY SELECT au.id, au.email::TEXT FROM auth.users au
   WHERE lower(au.email) = lower(target_email) LIMIT 1;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+REVOKE ALL ON FUNCTION find_user_by_email(TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION find_user_by_email(TEXT) FROM anon;
 
 -- Admin: get dashboard stats
 CREATE OR REPLACE FUNCTION admin_get_stats()
