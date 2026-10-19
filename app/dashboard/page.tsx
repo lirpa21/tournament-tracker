@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Trophy, Plus, Calendar, Users, Swords, Crown, Trash2 } from 'lucide-react';
 import Header from '@/components/Header';
-import { getUserTournaments, getCollaboratingTournaments, getTournamentStats, deleteTournament } from '@/lib/db';
+import { getUserTournaments, getCollaboratingTournaments, getTournamentsStats, deleteTournament, TournamentStats } from '@/lib/db';
 import { checkIsAdmin } from '@/lib/admin';
 import { useAuth } from '@/components/AuthProvider';
 import { signOut } from '@/lib/auth';
@@ -13,13 +13,7 @@ import { Tournament } from '@/types/tournament';
 import ConfirmModal from '@/components/ConfirmModal';
 
 interface TournamentWithStats extends Tournament {
-  stats?: {
-    totalGroupMatches: number;
-    playedGroupMatches: number;
-    hasKnockout: boolean;
-    totalKnockoutMatches: number;
-    playedKnockoutMatches: number;
-  };
+  stats?: TournamentStats;
 }
 
 export default function Home() {
@@ -31,19 +25,6 @@ export default function Home() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const loadWithStats = async (list: Tournament[]): Promise<TournamentWithStats[]> => {
-    return Promise.all(
-      list.map(async (t) => {
-        try {
-          const stats = await getTournamentStats(t.id);
-          return { ...t, stats };
-        } catch {
-          return { ...t };
-        }
-      })
-    );
-  };
-
   const loadTournaments = async () => {
     if (!user) return;
     try {
@@ -51,12 +32,13 @@ export default function Home() {
         getUserTournaments(user.id),
         getCollaboratingTournaments(user.id),
       ]);
-      const [ownedWithStats, collabWithStats] = await Promise.all([
-        loadWithStats(owned),
-        loadWithStats(collab),
-      ]);
-      setTournaments(ownedWithStats);
-      setCollabTournaments(collabWithStats);
+      // One query for the stats of all tournaments (owned + collaborating).
+      // If it fails, still show the list without progress info.
+      const stats = await getTournamentsStats([...owned, ...collab].map((t) => t.id)).catch(() => null);
+      const withStats = (list: Tournament[]): TournamentWithStats[] =>
+        list.map((t) => ({ ...t, stats: stats?.get(t.id) }));
+      setTournaments(withStats(owned));
+      setCollabTournaments(withStats(collab));
     } catch (e) {
       console.error('Error loading tournaments:', e);
     } finally {

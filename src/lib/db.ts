@@ -291,33 +291,21 @@ export async function toggleThirdPlace(categoryId: string, value: boolean): Prom
  * Get full tournament data with categories
  */
 export async function getTournament(id: string): Promise<TournamentFull | null> {
-  const { data: tournament, error: tErr } = await supabase
-    .from('tournaments')
-    .select('*')
-    .eq('id', id)
-    .single();
+  // The 4 queries are independent → run them in parallel (one round-trip of
+  // waiting instead of four in a row).
+  const [
+    { data: tournament, error: tErr },
+    { data: categories },
+    { data: allGroups },
+    { data: allMatches },
+  ] = await Promise.all([
+    supabase.from('tournaments').select('*').eq('id', id).single(),
+    supabase.from('categories').select('*').eq('tournament_id', id).order('sort_order'),
+    supabase.from('groups').select('*').eq('tournament_id', id).order('sort_order'),
+    supabase.from('matches').select('*').eq('tournament_id', id),
+  ]);
 
   if (tErr || !tournament) return null;
-
-  // Load categories
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('tournament_id', id)
-    .order('sort_order');
-
-  // Load all groups
-  const { data: allGroups } = await supabase
-    .from('groups')
-    .select('*')
-    .eq('tournament_id', id)
-    .order('sort_order');
-
-  // Load all matches
-  const { data: allMatches } = await supabase
-    .from('matches')
-    .select('*')
-    .eq('tournament_id', id);
 
   const cats = categories || [];
   const groups = allGroups || [];
@@ -787,32 +775,53 @@ export async function getCollaboratingTournaments(userId: string): Promise<Tourn
   return data || [];
 }
 
-/**
- * Get tournament summary stats
- */
-export async function getTournamentStats(tournamentId: string): Promise<{
+export interface TournamentStats {
   totalGroupMatches: number;
   playedGroupMatches: number;
   hasKnockout: boolean;
   totalKnockoutMatches: number;
   playedKnockoutMatches: number;
-}> {
-  const { data: matches } = await supabase
-    .from('matches')
-    .select('type, played')
-    .eq('tournament_id', tournamentId);
+}
 
-  const allMatches = matches || [];
-  const groupMatches = allMatches.filter(m => m.type === 'group');
-  const knockoutMatches = allMatches.filter(m => m.type === 'knockout' || m.type === 'thirdplace');
+/**
+ * Summary stats for many tournaments with a single query (instead of one
+ * query per tournament). Pages through results because Supabase returns at
+ * most 1000 rows per request.
+ */
+export async function getTournamentsStats(tournamentIds: string[]): Promise<Map<string, TournamentStats>> {
+  const stats = new Map<string, TournamentStats>();
+  if (tournamentIds.length === 0) return stats;
 
-  return {
-    totalGroupMatches: groupMatches.length,
-    playedGroupMatches: groupMatches.filter(m => m.played).length,
-    hasKnockout: knockoutMatches.length > 0,
-    totalKnockoutMatches: knockoutMatches.length,
-    playedKnockoutMatches: knockoutMatches.filter(m => m.played).length,
-  };
+  for (const id of tournamentIds) {
+    stats.set(id, { totalGroupMatches: 0, playedGroupMatches: 0, hasKnockout: false, totalKnockoutMatches: 0, playedKnockoutMatches: 0 });
+  }
+
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('tournament_id, type, played')
+      .in('tournament_id', tournamentIds)
+      .order('id')
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    const rows = data || [];
+
+    for (const m of rows) {
+      const s = stats.get(m.tournament_id);
+      if (!s) continue;
+      if (m.type === 'group') {
+        s.totalGroupMatches++;
+        if (m.played) s.playedGroupMatches++;
+      } else if (m.type === 'knockout' || m.type === 'thirdplace') {
+        s.hasKnockout = true;
+        s.totalKnockoutMatches++;
+        if (m.played) s.playedKnockoutMatches++;
+      }
+    }
+    if (rows.length < PAGE) break;
+  }
+  return stats;
 }
 
 // ===================== COLLABORATORS =====================
