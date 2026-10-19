@@ -266,7 +266,7 @@ function SectionRows({
           <td className={`${cell} text-center`}>{groupNo}</td>
           <td className={`${cell} text-right font-medium`}>{teamOrBlank(match.team1)}</td>
           <td className={`${cell} text-center font-semibold whitespace-nowrap`}>
-            {showResults ? formatResult(match) : ''}
+            {(showResults && formatResult(match)) || '-'}
           </td>
           <td className={`${cell} text-left font-medium`}>{teamOrBlank(match.team2)}</td>
         </tr>
