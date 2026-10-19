@@ -115,6 +115,8 @@ function CategorySchedule({
   pageBreakBefore: boolean;
   showResults: boolean;
 }) {
+  const overallNumbers = computeOverallNumbers(category.groups);
+
   return (
     <section className={pageBreakBefore ? 'break-before-page pt-2' : ''}>
       {showTitle && (
@@ -125,16 +127,14 @@ function CategorySchedule({
 
       {/* Group stage / league only (knockout is intentionally not printed) */}
       {category.groups.map((g) => (
-        <GroupSchedule key={g.id} group={g} showResults={showResults} />
+        <GroupSchedule key={g.id} group={g} overallNumbers={overallNumbers} showResults={showResults} />
       ))}
     </section>
   );
 }
 
-function GroupSchedule({ group, showResults }: { group: GroupWithMatches; showResults: boolean }) {
-  if (group.matches.length === 0) return null;
-
-  // Same ordering/numbering as the on-screen GroupCard: by round ("Lượt"), counter per group
+/** Split a group's matches by round ("Lượt"), in the same order as the on-screen GroupCard. */
+function splitRounds(group: GroupWithMatches) {
   const rounds = new Map<number, Match[]>();
   const noRound: Match[] = [];
   group.matches.forEach((m) => {
@@ -146,13 +146,50 @@ function GroupSchedule({ group, showResults }: { group: GroupWithMatches; showRe
     }
   });
   const sortedRounds = [...rounds.entries()].sort((a, b) => a[0] - b[0]);
-  const isOddTeams = group.teams.length % 2 !== 0;
+  return { sortedRounds, noRound };
+}
 
+/**
+ * Overall match number within a category, interleaved by round:
+ * Lượt 1 of every group (A, B, C…), then Lượt 2 of every group, …
+ * Legacy matches without round info are numbered last, group by group.
+ */
+function computeOverallNumbers(groups: GroupWithMatches[]): Map<string, number> {
+  const perGroup = groups.map(splitRounds);
+  const allRounds = [...new Set(perGroup.flatMap((g) => g.sortedRounds.map(([r]) => r)))].sort((a, b) => a - b);
+  const numbers = new Map<string, number>();
+  let n = 0;
+  for (const r of allRounds) {
+    for (const g of perGroup) {
+      const roundMatches = g.sortedRounds.find(([ri]) => ri === r)?.[1] ?? [];
+      roundMatches.forEach((m) => numbers.set(m.id, ++n));
+    }
+  }
+  for (const g of perGroup) g.noRound.forEach((m) => numbers.set(m.id, ++n));
+  return numbers;
+}
+
+function GroupSchedule({
+  group,
+  overallNumbers,
+  showResults,
+}: {
+  group: GroupWithMatches;
+  overallNumbers: Map<string, number>;
+  showResults: boolean;
+}) {
+  if (group.matches.length === 0) return null;
+
+  const { sortedRounds, noRound } = splitRounds(group);
+  const isOddTeams = group.teams.length % 2 !== 0;
+  const toRow = (m: Match, groupNo: number): Row => ({ match: m, overallNo: overallNumbers.get(m.id), groupNo });
+
+  // Per-group counter, same as the on-screen GroupCard
   let counter = 0;
   const sections: { title?: string; rows: Row[]; resting?: string[] }[] = [];
   if (sortedRounds.length > 0) {
     for (const [roundIdx, roundMatches] of sortedRounds) {
-      const rows = roundMatches.map((m) => ({ match: m, label: `Trận ${++counter}` }));
+      const rows = roundMatches.map((m) => toRow(m, ++counter));
       let resting: string[] = [];
       if (isOddTeams) {
         const playing = new Set<string>();
@@ -165,7 +202,7 @@ function GroupSchedule({ group, showResults }: { group: GroupWithMatches; showRe
       sections.push({ title: `Lượt ${roundIdx}`, rows, resting });
     }
   } else {
-    sections.push({ rows: noRound.map((m, i) => ({ match: m, label: `Trận ${i + 1}` })) });
+    sections.push({ rows: noRound.map((m, i) => toRow(m, i + 1)) });
   }
 
   return (
@@ -188,15 +225,17 @@ function GroupSchedule({ group, showResults }: { group: GroupWithMatches; showRe
 
 // ───────────────────────────────────────────────────────────
 
-type Row = { match: Match; label: string };
+type Row = { match: Match; overallNo?: number; groupNo: number };
 
 const cell = 'border border-black px-2 py-1.5';
+const COLS = 5;
 
 function TableHead() {
   return (
     <thead>
       <tr>
-        <th className={`${cell} w-[70px] text-left`}>Trận</th>
+        <th className={`${cell} w-[70px] text-center`}>Trận tổng</th>
+        <th className={`${cell} w-[70px] text-center`}>Trận bảng</th>
         <th className={`${cell} text-right`}>Đội</th>
         <th className={`${cell} w-[110px] text-center`}>Kết quả</th>
         <th className={`${cell} text-left`}>Đội</th>
@@ -220,14 +259,15 @@ function SectionRows({
     <>
       {title && (
         <tr>
-          <td colSpan={4} className={`${cell} font-semibold bg-neutral-100 print:bg-transparent`}>
+          <td colSpan={COLS} className={`${cell} font-semibold bg-neutral-100 print:bg-transparent`}>
             {title}
           </td>
         </tr>
       )}
-      {rows.map(({ match, label }) => (
+      {rows.map(({ match, overallNo, groupNo }) => (
         <tr key={match.id} className="break-inside-avoid">
-          <td className={`${cell} whitespace-nowrap`}>{label}</td>
+          <td className={`${cell} text-center font-semibold`}>{overallNo ?? ''}</td>
+          <td className={`${cell} text-center`}>{groupNo}</td>
           <td className={`${cell} text-right font-medium`}>{teamOrBlank(match.team1)}</td>
           <td className={`${cell} text-center font-semibold whitespace-nowrap`}>
             {showResults ? formatResult(match) : ''}
@@ -237,7 +277,7 @@ function SectionRows({
       ))}
       {resting && resting.length > 0 && (
         <tr>
-          <td colSpan={4} className={`${cell} italic`}>Nghỉ: {resting.join(', ')}</td>
+          <td colSpan={COLS} className={`${cell} italic`}>Nghỉ: {resting.join(', ')}</td>
         </tr>
       )}
     </>
