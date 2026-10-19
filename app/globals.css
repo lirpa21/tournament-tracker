@@ -228,3 +228,29 @@ input[type="number"] {
     columns: 3;
   }
 }
+
+/* ============================================================
+   Print: black & white match schedule (/tournament/[id]/print)
+   Scoped with :has() so printing other pages is unaffected.
+   ============================================================ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body:has(.print-sheet) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body:has(.print-sheet)::before {
+    display: none !important;
+  }
+  .print-sheet,
+  .print-sheet * {
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+  .print-sheet thead {
+    display: table-header-group; /* repeat table header on each page */
+  }
+}

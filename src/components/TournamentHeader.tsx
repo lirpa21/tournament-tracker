@@ -1,6 +1,7 @@
 'use client';
 
-import { Share2, Check, Settings } from 'lucide-react';
+import Link from 'next/link';
+import { Share2, Check, Settings, Printer } from 'lucide-react';
 import { TournamentFull } from '@/types/tournament';
 
 interface TournamentHeaderProps {
@@ -37,6 +38,18 @@ export default function TournamentHeader({
     </button>
   );
 
+  const printBtn = (
+    <Link
+      href={`/tournament/${tournament.id}/print`}
+      target="_blank"
+      className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
+      title="In lịch thi đấu (đen trắng)"
+    >
+      <Printer className="w-4 h-4" />
+      In lịch
+    </Link>
+  );
+
   const settingsBtn = isOwner && (
     <button
       onClick={onSettingsOpen}
@@ -69,6 +82,7 @@ export default function TournamentHeader({
         {/* Buttons — hidden on mobile, shown on desktop */}
         <div className="hidden md:flex items-center gap-2">
           {shareBtn}
+          {printBtn}
           {settingsBtn}
         </div>
       </div>
@@ -77,6 +91,7 @@ export default function TournamentHeader({
         <div>{roleBadge}</div>
         <div className="flex items-center gap-2">
           {shareBtn}
+          {printBtn}
           {settingsBtn}
         </div>
       </div>
