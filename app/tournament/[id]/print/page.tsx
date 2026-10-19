@@ -24,6 +24,11 @@ export default function PrintSchedulePage() {
       .catch(() => setError('Không tải được giải đấu'));
   }, [id]);
 
+  // Browser print header + "Save as PDF" filename use the page title
+  useEffect(() => {
+    if (tournament) document.title = `Lịch thi đấu - ${tournament.name}`;
+  }, [tournament]);
+
   if (error) {
     return <div className="min-h-screen flex items-center justify-center bg-white text-black">{error}</div>;
   }
@@ -72,31 +77,46 @@ export default function PrintSchedulePage() {
 
       {/* Paper */}
       <div className="max-w-[210mm] mx-auto my-6 print:my-0 bg-white shadow print:shadow-none px-[12mm] py-[12mm] print:p-0">
-        <header className="text-center mb-6 pb-3 border-b-2 border-black">
-          <h1 className="text-2xl font-bold uppercase">{tournament.name}</h1>
-          <p className="text-base font-semibold mt-1">LỊCH THI ĐẤU</p>
-          {(tournament.start_date || tournament.location) && (
-            <p className="text-sm mt-1">
-              {tournament.start_date &&
-                `Ngày: ${new Date(tournament.start_date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`}
-              {tournament.start_date && tournament.location && '   •   '}
-              {tournament.location && `Địa điểm: ${tournament.location}`}
-            </p>
-          )}
-        </header>
-
-        {groupCategories.length === 0 && (
-          <p className="text-center text-sm italic py-8">Giải đấu này không có vòng bảng.</p>
-        )}
-        {groupCategories.map((cat, i) => (
-          <CategorySchedule
-            key={cat.id}
-            category={cat}
-            showTitle={multiCategory}
-            pageBreakBefore={i > 0}
-            showResults={showResults}
-          />
-        ))}
+        {/* Wrapper table: browsers repeat <thead> on every printed page,
+            so the title block appears at the top of each page */}
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <td className="p-0">
+                <header className="text-center mb-6 pb-3 border-b-2 border-black">
+                  <h1 className="text-2xl font-bold uppercase">{tournament.name}</h1>
+                  <p className="text-base font-semibold mt-1">LỊCH THI ĐẤU</p>
+                  {(tournament.start_date || tournament.location) && (
+                    <p className="text-sm mt-1">
+                      {tournament.start_date &&
+                        `Ngày: ${new Date(tournament.start_date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`}
+                      {tournament.start_date && tournament.location && '   •   '}
+                      {tournament.location && `Địa điểm: ${tournament.location}`}
+                    </p>
+                  )}
+                </header>
+              </td>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="p-0 align-top">
+                {groupCategories.length === 0 && (
+                  <p className="text-center text-sm italic py-8">Giải đấu này không có vòng bảng.</p>
+                )}
+                {groupCategories.map((cat, i) => (
+                  <CategorySchedule
+                    key={cat.id}
+                    category={cat}
+                    showTitle={multiCategory}
+                    pageBreakBefore={i > 0}
+                    showResults={showResults}
+                  />
+                ))}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   );
