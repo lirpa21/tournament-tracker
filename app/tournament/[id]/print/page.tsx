@@ -150,22 +150,18 @@ function splitRounds(group: GroupWithMatches) {
 }
 
 /**
- * Overall match number within a category, interleaved by round:
- * Lượt 1 of every group (A, B, C…), then Lượt 2 of every group, …
- * Legacy matches without round info are numbered last, group by group.
+ * Overall match number within a category, group by group:
+ * Bảng A = 1…n (same as its own numbers), Bảng B continues from n+1, …
+ * Within a group the order is the same as the per-group number.
  */
 function computeOverallNumbers(groups: GroupWithMatches[]): Map<string, number> {
-  const perGroup = groups.map(splitRounds);
-  const allRounds = [...new Set(perGroup.flatMap((g) => g.sortedRounds.map(([r]) => r)))].sort((a, b) => a - b);
   const numbers = new Map<string, number>();
   let n = 0;
-  for (const r of allRounds) {
-    for (const g of perGroup) {
-      const roundMatches = g.sortedRounds.find(([ri]) => ri === r)?.[1] ?? [];
-      roundMatches.forEach((m) => numbers.set(m.id, ++n));
-    }
+  for (const g of groups) {
+    const { sortedRounds, noRound } = splitRounds(g);
+    const ordered = sortedRounds.length > 0 ? sortedRounds.flatMap(([, ms]) => ms) : noRound;
+    ordered.forEach((m) => numbers.set(m.id, ++n));
   }
-  for (const g of perGroup) g.noRound.forEach((m) => numbers.set(m.id, ++n));
   return numbers;
 }
 
