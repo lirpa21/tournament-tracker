@@ -46,7 +46,7 @@ export default function TournamentHeader({
       title="In lịch thi đấu (đen trắng)"
     >
       <Printer className="w-4 h-4" />
-      In lịch
+      In lịch thi đấu
     </Link>
   );
 

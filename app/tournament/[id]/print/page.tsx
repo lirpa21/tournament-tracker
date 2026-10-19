@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Printer, ArrowLeft, Loader2 } from 'lucide-react';
@@ -8,30 +8,21 @@ import { getTournament } from '@/lib/db';
 import { TournamentFull, CategoryFull, GroupWithMatches, Match } from '@/types/tournament';
 
 /**
- * Printable, black & white match schedule (no standings).
- * Opens the browser print dialog automatically once data has loaded.
+ * Printable, black & white group-stage schedule (no standings, no knockout).
+ * Shows a preview first; the user prints with the "In" button.
  */
 export default function PrintSchedulePage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const [tournament, setTournament] = useState<TournamentFull | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showResults, setShowResults] = useState(true);
-  const autoPrinted = useRef(false);
+  const [showResults, setShowResults] = useState(false);
 
   useEffect(() => {
     getTournament(id)
       .then((t) => (t ? setTournament(t) : setError('Không tìm thấy giải đấu')))
       .catch(() => setError('Không tải được giải đấu'));
   }, [id]);
-
-  // Open print dialog once, after the schedule has rendered
-  useEffect(() => {
-    if (!tournament || autoPrinted.current) return;
-    autoPrinted.current = true;
-    const timer = window.setTimeout(() => window.print(), 400);
-    return () => window.clearTimeout(timer);
-  }, [tournament]);
 
   if (error) {
     return <div className="min-h-screen flex items-center justify-center bg-white text-black">{error}</div>;
@@ -44,7 +35,9 @@ export default function PrintSchedulePage() {
     );
   }
 
-  const multiCategory = tournament.categories.length > 1;
+  // Group stage only: skip categories without group matches (e.g. knockout-only)
+  const groupCategories = tournament.categories.filter((c) => c.groups.some((g) => g.matches.length > 0));
+  const multiCategory = groupCategories.length > 1;
 
   return (
     <div className="print-sheet min-h-screen bg-neutral-200 print:bg-white text-black">
@@ -92,7 +85,10 @@ export default function PrintSchedulePage() {
           )}
         </header>
 
-        {tournament.categories.map((cat, i) => (
+        {groupCategories.length === 0 && (
+          <p className="text-center text-sm italic py-8">Giải đấu này không có vòng bảng.</p>
+        )}
+        {groupCategories.map((cat, i) => (
           <CategorySchedule
             key={cat.id}
             category={cat}
@@ -119,9 +115,6 @@ function CategorySchedule({
   pageBreakBefore: boolean;
   showResults: boolean;
 }) {
-  const knockoutRounds = groupKnockoutRounds(category.knockoutMatches);
-  const hasThirdPlace = category.has_third_place && category.thirdPlaceMatch;
-
   return (
     <section className={pageBreakBefore ? 'break-before-page pt-2' : ''}>
       {showTitle && (
@@ -130,32 +123,10 @@ function CategorySchedule({
         </h2>
       )}
 
-      {/* Group stage / league */}
+      {/* Group stage / league only (knockout is intentionally not printed) */}
       {category.groups.map((g) => (
         <GroupSchedule key={g.id} group={g} showResults={showResults} />
       ))}
-
-      {/* Knockout */}
-      {(knockoutRounds.length > 0 || hasThirdPlace) && (
-        <div className="mt-6">
-          <h3 className="text-base font-bold uppercase mb-2">Vòng loại trực tiếp</h3>
-          {knockoutRounds.map((r) => (
-            <MatchTable
-              key={r.roundIndex}
-              title={r.name || `Vòng ${r.roundIndex + 1}`}
-              rows={r.matches.map((m, idx) => ({ match: m, label: `Trận ${idx + 1}` }))}
-              showResults={showResults}
-            />
-          ))}
-          {hasThirdPlace && (
-            <MatchTable
-              title="Tranh hạng 3"
-              rows={[{ match: category.thirdPlaceMatch!, label: 'Trận 1' }]}
-              showResults={showResults}
-            />
-          )}
-        </div>
-      )}
     </section>
   );
 }
@@ -218,20 +189,6 @@ function GroupSchedule({ group, showResults }: { group: GroupWithMatches; showRe
 // ───────────────────────────────────────────────────────────
 
 type Row = { match: Match; label: string };
-
-function MatchTable({ title, rows, showResults }: { title: string; rows: Row[]; showResults: boolean }) {
-  return (
-    <div className="mb-4 break-inside-avoid-page">
-      <h4 className="text-sm font-bold mb-1">{title}</h4>
-      <table className="w-full border-collapse text-sm">
-        <TableHead />
-        <tbody>
-          <SectionRows rows={rows} showResults={showResults} />
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 const cell = 'border border-black px-2 py-1.5';
 
@@ -303,19 +260,4 @@ function formatResult(m: Match): string {
   let text = `${m.score1 ?? 0} - ${m.score2 ?? 0}`;
   if (m.penalty1 != null && m.penalty2 != null) text += ` (pen ${m.penalty1}-${m.penalty2})`;
   return text;
-}
-
-function groupKnockoutRounds(matches: Match[]) {
-  const map = new Map<number, Match[]>();
-  matches.forEach((m) => {
-    const ri = m.round_index ?? 0;
-    if (!map.has(ri)) map.set(ri, []);
-    map.get(ri)!.push(m);
-  });
-  return [...map.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([roundIndex, ms]) => {
-      const sorted = [...ms].sort((a, b) => a.match_index - b.match_index);
-      return { roundIndex, name: sorted[0]?.round_name || '', matches: sorted };
-    });
 }
