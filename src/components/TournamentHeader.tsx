@@ -42,7 +42,7 @@ export default function TournamentHeader({
     <Link
       href={`/tournament/${tournament.id}/print`}
       target="_blank"
-      className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
+      className="hidden lg:flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all bg-slate-800/50 text-slate-400 border border-white/10 hover:bg-white/5 hover:text-white"
       title="In lịch thi đấu (đen trắng)"
     >
       <Printer className="w-4 h-4" />
@@ -91,7 +91,6 @@ export default function TournamentHeader({
         <div>{roleBadge}</div>
         <div className="flex items-center gap-2">
           {shareBtn}
-          {printBtn}
           {settingsBtn}
         </div>
       </div>
