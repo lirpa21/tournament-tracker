@@ -216,13 +216,18 @@ export default function KnockoutBracket({ matches, thirdPlaceMatch, onMatchClick
           <div className="text-center text-sm font-bold text-amber-500 uppercase tracking-wider mb-4">
             🥉 Tranh Hạng 3
           </div>
-          <BracketMatch
-            match={thirdPlaceMatch}
-            isFinal={false}
-            onClick={() => {
-              if (thirdPlaceMatch.team1 && thirdPlaceMatch.team2) onMatchClick(thirdPlaceMatch);
-            }}
-          />
+          {/* Row wrapper (same as bracket-match-wrapper): BracketMatch uses flex-1,
+              which would stretch it vertically inside this flex-col column */}
+          <div className="flex items-center">
+            <BracketMatch
+              match={thirdPlaceMatch}
+              isFinal={false}
+              categoryBestOf={bestOf}
+              onClick={() => {
+                if (thirdPlaceMatch.team1 && thirdPlaceMatch.team2) onMatchClick(thirdPlaceMatch);
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
