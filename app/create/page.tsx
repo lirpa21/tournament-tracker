@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import SetupForm from '@/components/SetupForm';
@@ -15,6 +15,8 @@ export default function CreatePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [sessionError, setSessionError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -38,7 +40,9 @@ export default function CreatePage() {
       teams: string[];
     }[];
   }) => {
-    if (!user) return;
+    if (!user || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     try {
       const id = await createTournament(data.name, data.categories, user.id, data.startDate, data.location);
       // Notify admin of new tournament (fire-and-forget)
@@ -53,8 +57,11 @@ export default function CreatePage() {
           categories: data.categories.map(c => c.name),
         }),
       }).catch(() => {});
+      // Keep submitting=true until navigation completes so user can't click again during route transition
       router.push(`/tournament/${id}`);
     } catch (e) {
+      submittingRef.current = false;
+      setSubmitting(false);
       console.error('Error creating tournament:', e);
       const msg = e instanceof Error ? e.message : 'Unknown error';
       if (msg.includes('row-level security') || msg.includes('security policy')) {
@@ -96,7 +103,7 @@ export default function CreatePage() {
         userEmail={user?.email}
         onSignOut={handleSignOut}
       />
-      <SetupForm onSubmit={handleSubmit} />
+      <SetupForm onSubmit={handleSubmit} submitting={submitting} />
 
       {/* Session expired modal */}
       {sessionError && (

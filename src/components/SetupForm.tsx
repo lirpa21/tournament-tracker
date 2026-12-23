@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Zap, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Zap, Plus, Trash2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 
 import { SportType, TournamentFormat } from '@/types/tournament';
 import { getKnockoutRoundNames } from '@/lib/tournament-logic';
@@ -35,9 +35,10 @@ interface SetupFormProps {
       teams: string[];
     }[];
   }) => void;
+  submitting?: boolean;
 }
 
-export default function SetupForm({ onSubmit }: SetupFormProps) {
+export default function SetupForm({ onSubmit, submitting = false }: SetupFormProps) {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [location, setLocation] = useState('');
@@ -90,6 +91,7 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
 
     const parsedCategories = categories.map((cat, catIdx) => ({
       name: cat.name || (categories.length === 1 ? 'Mặc định' : `Hạng mục ${catIdx + 1}`),
@@ -505,10 +507,20 @@ export default function SetupForm({ onSubmit }: SetupFormProps) {
           {/* Submit */}
           <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold text-base hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-violet-500/20 hover:shadow-violet-500/40"
+            disabled={submitting}
+            className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold text-base hover:from-violet-600 hover:to-fuchsia-600 transition-all shadow-lg shadow-violet-500/20 hover:shadow-violet-500/40 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-violet-500/20"
           >
-            <Zap className="w-5 h-5" />
-            Bắt đầu giải đấu
+            {submitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Đang tạo giải đấu...
+              </>
+            ) : (
+              <>
+                <Zap className="w-5 h-5" />
+                Bắt đầu giải đấu
+              </>
+            )}
           </button>
         </form>
       </div>
